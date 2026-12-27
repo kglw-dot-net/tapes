@@ -80,6 +80,11 @@ module Tapes
       recording.save
     end
 
+    puts "Resetting active shows with no active recordings..."
+    Show.where(is_active: true)
+      .where.not(id: Recording.where(is_active: true).where.not(show_id: nil).select(:show_id))
+      .update_all(is_active: nil)
+
     puts "Setting shows active..."
     Show.where(is_active: nil)
       .where.not(slug: [ nil, "" ])
