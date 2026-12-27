@@ -60,11 +60,16 @@
     }
 
     #player svg {
-        @apply transition-all cursor-pointer;
+        @apply cursor-pointer;
+        transition-property: color, opacity, transform;
+        transition-duration: 150ms;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    #player svg:hover {
-        @apply text-black dark:text-white;
+    @media (hover: hover) and (pointer: fine) {
+        #player svg:hover {
+            @apply text-black dark:text-white;
+        }
     }
 
     :root:has([data-player-target="mobilePlayer"]:not(.translate-y-full)) {
@@ -72,10 +77,6 @@
         scrollbar-gutter: stable;
     }
 
-    /*
-      [data-player-target="mobilePlayer"].translate-y-full {
-        --tw-translate-y: 100dvh;
-      } */
     /* Tracklists */
     .track {
         @apply flex transition p-3 items-center rounded;

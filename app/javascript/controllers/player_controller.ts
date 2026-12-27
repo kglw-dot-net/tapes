@@ -47,7 +47,7 @@ export default class PlayerController extends Controller<HTMLElement> {
   declare readonly hasIsMutedTarget: boolean;
 
   declare readonly hasMobilePlayerTarget: boolean;
-  declare readonly hasMobileFavouriteIconTarget: boolean;
+  declare readonly hasMobilePlayerFavouriteIconTarget: boolean;
   declare readonly hasMobilePlayerIsPlayingTarget: boolean;
   declare readonly hasMobilePlayerCurrentTimeTarget: boolean;
   declare readonly hasMobilePlayerDurationTarget: boolean;
@@ -308,7 +308,7 @@ export default class PlayerController extends Controller<HTMLElement> {
           this.favouriteIconTarget.classList.remove('hidden');
         }
 
-        if (this.hasMobileFavouriteIconTarget) {
+        if (this.hasMobilePlayerFavouriteIconTarget) {
           this.mobilePlayerFavouriteIconTarget.classList.add('active');
           this.mobilePlayerFavouriteIconTarget.classList.remove('hidden');
         }
@@ -322,7 +322,7 @@ export default class PlayerController extends Controller<HTMLElement> {
           this.favouriteIconTarget.classList.remove('hidden');
         }
 
-        if (this.hasMobileFavouriteIconTarget) {
+        if (this.hasMobilePlayerFavouriteIconTarget) {
           this.mobilePlayerFavouriteIconTarget.classList.remove('active');
           this.mobilePlayerFavouriteIconTarget.classList.remove('hidden');
         }
@@ -334,7 +334,7 @@ export default class PlayerController extends Controller<HTMLElement> {
         if (this.hasFavouriteIconTarget)
           this.favouriteIconTarget.classList.add('hidden');
 
-        if (this.hasMobileFavouriteIconTarget)
+        if (this.hasMobilePlayerFavouriteIconTarget)
           this.mobilePlayerFavouriteIconTarget.classList.add('hidden');
 
         break;
