@@ -230,25 +230,35 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     this.setVolume(1.0);
 
-    navigator.mediaSession.setActionHandler("play", this.playPause.bind(this));
-    navigator.mediaSession.setActionHandler("pause", this.playPause.bind(this));
-    navigator.mediaSession.setActionHandler("stop", this.resetAll.bind(this));
+    if ("mediaSession" in navigator) {
+      const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler) => {
+        try {
+          navigator.mediaSession.setActionHandler(action, handler);
+        } catch {
+          // Action not supported by this browser
+        }
+      };
 
-    navigator.mediaSession.setActionHandler("seekbackward", (details) => {
-      this.seekRelative(-(details.seekOffset ?? this.defaultSeekOffsetSeconds));
-    });
+      setHandler("play", this.playPause.bind(this));
+      setHandler("pause", this.playPause.bind(this));
+      setHandler("stop", this.resetAll.bind(this));
 
-    navigator.mediaSession.setActionHandler("seekforward", (details) => {
-      this.seekRelative(details.seekOffset ?? this.defaultSeekOffsetSeconds);
-    });
+      setHandler("seekbackward", (details) => {
+        this.seekRelative(-(details.seekOffset ?? this.defaultSeekOffsetSeconds));
+      });
 
-    navigator.mediaSession.setActionHandler("seekto", (details) => {
-      if (details.seekTime == null) return;
-      this.seekToTime(details.seekTime);
-    });
+      setHandler("seekforward", (details) => {
+        this.seekRelative(details.seekOffset ?? this.defaultSeekOffsetSeconds);
+      });
 
-    navigator.mediaSession.setActionHandler("previoustrack", this.previousTrack.bind(this));
-    navigator.mediaSession.setActionHandler("nexttrack", this.nextTrack.bind(this));
+      setHandler("seekto", (details) => {
+        if (details.seekTime == null) return;
+        this.seekToTime(details.seekTime);
+      });
+
+      setHandler("previoustrack", this.previousTrack.bind(this));
+      setHandler("nexttrack", this.nextTrack.bind(this));
+    }
   }
 
   // Called on all page loads
