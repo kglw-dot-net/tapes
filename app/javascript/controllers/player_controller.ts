@@ -63,7 +63,7 @@ export default class PlayerController extends Controller<HTMLElement> {
   playlist: Playlist | null;
 
   currentTrackIdx: number | null = null;
-  interval: number | null; // Used to update timestamp and progress bar
+  interval: number | null = null; // Used to update timestamp and progress bar
 
   isEmbedPlayer: boolean;
 
@@ -285,9 +285,14 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     this.setIsPlayingDisplay(false);
 
-    if (this.interval) {
-      clearInterval(this.interval);
-    }
+    this.clearPositionInterval();
+  }
+
+  clearPositionInterval() {
+    if (this.interval === null) return;
+
+    clearInterval(this.interval);
+    this.interval = null;
   }
 
   getCurrentPlaylistSlug() {
@@ -484,7 +489,7 @@ export default class PlayerController extends Controller<HTMLElement> {
     const duration = this.playlist.tracks[this.currentTrackIdx].duration;
 
     if (currentTrack == null) {
-      if (this.interval) clearInterval(this.interval);
+      this.clearPositionInterval();
       return;
     }
 
@@ -534,12 +539,13 @@ export default class PlayerController extends Controller<HTMLElement> {
 
         this.updateTrackPosition();
 
+        this.clearPositionInterval();
         this.interval = window.setInterval(this.updateTrackPosition.bind(this), 100);
       },
 
       onpause: () => {
         this.setIsPlayingDisplay(false);
-        if (this.interval) clearInterval(this.interval);
+        this.clearPositionInterval();
       },
 
       onend: () => {
