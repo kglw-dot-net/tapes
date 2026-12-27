@@ -137,6 +137,7 @@ export default class PlayerController extends Controller<HTMLElement> {
       document.querySelector<HTMLElement>(
         '[data-controller="playlist"]:not(.hidden) .track'
       )?.click();
+      return;
     }
 
     const isPlaying = !this.isPlayingTarget.checked;
