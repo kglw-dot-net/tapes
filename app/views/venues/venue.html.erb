@@ -1,6 +1,16 @@
 <% content_for :meta_title, "#{@venue.name} on Gizz Tapes" %>
 
-<% location = CGI.unescapeHTML [@venue.city, @venue.region, @venue.country.name].reject { |s| s.blank? }.join(', ') %>
+<%
+  location = CGI.unescapeHTML [@venue.city, @venue.region, @venue.country.name].reject { |s| s.blank? }.join(', ')
+  show_with_poster = @shows.find { |show| show.poster_url.present? }
+%>
+
+<% if show_with_poster.present? %>
+  <% content_for :meta_image, show_with_poster.poster_url %>
+  <% show_full_title = "#{show_with_poster.date.strftime("%Y-%m-%d")}#{(show_with_poster.title.present? ? '—' + show_with_poster.title : '')}" %>
+  <% content_for :meta_image_alt, "Poster for #{show_with_poster.artist.name} at #{show_with_poster.venue.name} on #{show_full_title}" %>
+  <% content_for :twitter_card, "summary" %>
+<% end %>
 
 <div class="container mx-auto mt-8 px-5">
   <h2 class="text-3xl font-bold mb-3 text-center text-black dark:text-white">

@@ -1,6 +1,19 @@
 <% content_for :meta_title, "#{@song.name} on Gizz Tapes" %>
 
 <%
+  show_with_poster = @set_songs
+    .map { |x| x.setlist.show }
+    .find { |show| show.poster_url.present? }
+%>
+
+<% if show_with_poster.present? %>
+  <% content_for :meta_image, show_with_poster.poster_url %>
+  <% show_full_title = "#{show_with_poster.date.strftime("%Y-%m-%d")}#{(show_with_poster.title.present? ? '—' + show_with_poster.title : '')}" %>
+  <% content_for :meta_image_alt, "Poster for #{show_with_poster.artist.name} at #{show_with_poster.venue.name} on #{show_full_title}" %>
+  <% content_for :twitter_card, "summary" %>
+<% end %>
+
+<%
   notables = @set_songs.where(is_jamchart: true)
   shows_count = @set_songs.map(&:setlist).map(&:show).map(&:id).uniq.length
 %>

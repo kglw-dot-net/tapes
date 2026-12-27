@@ -9,20 +9,21 @@
   %>
 
   <title><%= content_for?(:meta_title) ? yield(:meta_title) : default_title %></title>
-  <meta property="og:title" content="<%= content_for?(:meta_title) ? yield(:meta_title) : default_title %>"/>
+  <meta property="og:title" content="<%= content_for?(:og_title) ? yield(:og_title) : (content_for?(:meta_title) ? yield(:meta_title) : default_title) %>"/>
   <meta name="twitter:title" content="<%= content_for?(:meta_title) ? yield(:meta_title) : default_title %>"/>
 
   <meta name="description" content="<%= content_for?(:meta_description) ? yield(:meta_description) : default_description %>"/>
   <meta property="og:description" content="<%= content_for?(:meta_description) ? yield(:meta_description) : default_description %>"/>
   <meta name="twitter:description" content="<%= content_for?(:meta_description) ? yield(:meta_description) : default_description %>"/>
 
-  <meta name="twitter:image" content="<%= content_for?(:meta_image) ? yield(:meta_image) : asset_path('logo.png') %>"/>
-  <meta property="og:image" content="<%= content_for?(:meta_image) ? yield(:meta_image) : asset_path('logo.png') %>"/>
+  <meta name="twitter:image" content="<%= content_for?(:meta_image) ? yield(:meta_image) : image_url('logo.png') %>"/>
+  <meta property="og:image" content="<%= content_for?(:meta_image) ? yield(:meta_image) : image_url('logo.png') %>"/>
+  <meta property="og:image:alt" content="<%= content_for?(:meta_image_alt) ? yield(:meta_image_alt) : "Gizz Tapes logo" %>"/>
 
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="Gizz Tapes"/>
 
-  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:card" content="<%= content_for?(:twitter_card) ? yield(:twitter_card) : "summary_large_image" %>"/>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">

@@ -1,14 +1,32 @@
 <% show_full_title = "#{@show.date.strftime("%Y-%m-%d")}#{(@show.title.present? ? '—' + @show.title : '')}" %>
 
-<% content_for :meta_title, "#{show_full_title} on Gizz Tapes" %>
-<% content_for :meta_description, "King Gizzard at #{@show.venue.name} in #{[@show.venue.city, @show.venue.region, @show.venue.country&.name].reject { |s| s.blank? }.join(', ')}" %>
+
+<%
+  page_title = "#{@show.artist.name.gsub(" & the Lizard Wizard", "")}: #{show_full_title}"
+
+  meta_description = [
+    @show.venue.name,
+    [@show.venue.city, @show.venue.region, @show.venue.country&.name].reject { |s| s.blank? }.join(', '),
+    @total_seconds > 0 ? "#{@hours}h #{@minutes}m" : '',
+    @songs > 0 ? "#{@songs} song#{'s' unless @songs == 1}" : '',
+    'SBD + AUD',
+    (@show.average_rating.present? and @show.count_ratings >= 3) ? "★#{format('%.1f', @show.average_rating)} on KGLW.net" : ''
+  ].reject { |s| s.blank? }.join(' · ')
+%>
+
+<% content_for :meta_title, "#{page_title} at #{@show.venue.name}" %>
+<% content_for :og_title, page_title %>
+<% content_for :meta_description, meta_description %>
+<% content_for :twitter_card, "summary" %>
 
 <% if @show.poster_url.present? %>
   <% content_for :meta_image, @show.poster_url %>
+  <% content_for :meta_image_alt, "Poster for #{@show.artist.name} at #{@show.venue.name} on #{show_full_title}" %>
 <% end %>
 
 <% if @show.color.present? %>
-  <% content_for :meta_color, "rgb(#{h @show.color})" %>
+  <% rgb = @show.color.split(",").map(&:to_i) %>
+  <% content_for :meta_color, format("#%02X%02X%02X", *rgb) %>
 <% end %>
 
 <div
