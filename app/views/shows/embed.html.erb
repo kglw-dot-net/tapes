@@ -96,7 +96,7 @@
 
       <div class="w-full text-sm text-center my-1">
         <span class="badge badge-xs badge-<%= color %>"><%= recording.recording_type.name %></span>
-        by <%= taper.name %> &bull;
+        <% unless taper.nil? %>by <%= taper.name %><% end %> &bull;
         <a href="/<%= @show.slug %>" class="link link-primary link-hover" target="_blank">
           <%= recordings_count %> other recording<%= 's' unless recordings_count == 1 %> on Gizz Tapes &raquo;
         </a>
