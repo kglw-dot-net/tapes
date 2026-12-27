@@ -49,7 +49,7 @@
 
   <% unless local_assigns[:extra_html].nil? %>
     <span class="w-2/5 align-middle text-sm pr-3 hidden lg:block">
-      <%= raw extra_html %>
+      <%= external_links_in_new_tab sanitize(extra_html, tags: %w[a b strong i em br p], attributes: %w[href]) %>
     </span>
   <% end %>
 
@@ -74,6 +74,6 @@
 
 <% unless local_assigns[:extra_html].nil? or local_assigns[:extra_html].blank? %>
   <div class="block lg:hidden mb-8 px-4">
-    <%= raw extra_html %>
+    <%= external_links_in_new_tab sanitize(extra_html, tags: %w[a b strong i em br p], attributes: %w[href]) %>
   </div>
 <% end %>

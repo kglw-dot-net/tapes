@@ -110,7 +110,7 @@
               data-show-target="showNotes"
             >
               <%# .gsub(/(?<!\n)\n(?!\n)/, "\n\n") %>
-              <%= simple_format(@show.notes) %>
+              <%= external_links_in_new_tab simple_format(@show.notes) %>
 
               <%
                 notables = @show.setlists.flat_map(&:set_songs).select(&:is_jamchart).sort_by(&:position)
@@ -260,15 +260,12 @@
 
             <% files.each_with_index do |file, idx| %>
               <% track_title = (file.title_override || file.title || file.name).gsub('->', '→').upcase_first %>
-              <a class="track"
-                 data-action="playlist#playTrack"
-                 data-track-title="<%= track_title %>"
-                 data-recording-url="/<%= @show.slug %>#<%= recording.id %>"
-                 href="<%= raw file.url %>">
+              <%= tag.a class: "track", href: file.url,
+                    data: { action: "playlist#playTrack", track_title: track_title, recording_url: "/#{@show.slug}##{recording.id}" } do %>
                 <small><%= idx + 1 %></small>
                 <span><%= track_title %></span>
                 <small><%= Time.at(file.length).strftime("%-M:%S") %></small>
-              </a>
+              <% end %>
             <% end %>
 
             <div class="card bg-white dark:bg-neutral bg-opacity-25 dark:bg-opacity-25 mt-5">

@@ -94,7 +94,7 @@ module InternetArchive
       recording_file.is_private = file["private"]
       recording_file.creator = file["creator"]
       recording_file.album = file["album"]
-      recording_file.url = "https://archive.org/download/#{identifier}/#{file["name"]}"
+      recording_file.url = RecordingFile.download_url(identifier, file["name"])
 
       recording_file.save
     end

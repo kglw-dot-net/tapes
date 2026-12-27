@@ -549,8 +549,8 @@ export default class PlayerController extends Controller<HTMLElement> {
       trackElement.classList.remove('active');
     });
 
-    document.querySelectorAll(`.track[href="${track.url}"]`).forEach(trackElement => {
-      trackElement.classList.add('active');
+    document.querySelectorAll<HTMLAnchorElement>('.track').forEach(trackElement => {
+      if (trackElement.href === track.url) trackElement.classList.add('active');
     });
 
     if (navigator.mediaSession)

@@ -15,7 +15,7 @@ export default class extends Controller<HTMLElement> {
             tracks: [...this.element.querySelectorAll(`[data-action="playlist#playTrack"]`)].map((track: HTMLAnchorElement) => ({
                 title: track.dataset.trackTitle,
                 
-                url: decodeURIComponent(track.href),
+                url: track.href,
                 recordingUrl: track.dataset.recordingUrl,
 
                 howl: null,
@@ -27,7 +27,7 @@ export default class extends Controller<HTMLElement> {
     playTrack(event) {
         event.preventDefault();
 
-        const currentTrackUrl = decodeURIComponent(event.currentTarget.href);
+        const currentTrackUrl = event.currentTarget.href;
         const trackIdx = this.playlist.tracks.findIndex(track => track.url === currentTrackUrl);
 
         this.dispatch("playTrack", { detail:{ playlist: this.playlist, trackIdx }});

@@ -13,7 +13,7 @@
 
       <% unless song.jamchart_notes.blank? %>
         <div class="block mb-8 px-5">
-          <%= raw song.jamchart_notes %>
+          <%= external_links_in_new_tab sanitize(song.jamchart_notes, tags: %w[a b strong i em br p], attributes: %w[href]) %>
         </div>
       <% end %>
     <% end %>
