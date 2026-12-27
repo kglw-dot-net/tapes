@@ -62,7 +62,7 @@ export default class PlayerController extends Controller<HTMLElement> {
 
   playlist: Playlist | null;
 
-  currentTrackIdx: number | null;
+  currentTrackIdx: number | null = null;
   interval: number | null; // Used to update timestamp and progress bar
 
   isEmbedPlayer: boolean;
@@ -167,7 +167,7 @@ export default class PlayerController extends Controller<HTMLElement> {
   }
 
   goToCurrentTrackRecording() {
-    if (!this.currentTrackIdx) return;
+    if (this.currentTrackIdx === null) return;
     window.Turbo.visit(this.playlist.tracks[this.currentTrackIdx].recordingUrl);
   }
 
@@ -264,7 +264,7 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     this.setTrackTitle("");
 
-    if (this.playlist && this.currentTrackIdx) {
+    if (this.playlist && this.currentTrackIdx !== null) {
       const currentTrack = this.playlist.tracks[this.currentTrackIdx].howl;
 
       if (currentTrack)
@@ -564,7 +564,7 @@ export default class PlayerController extends Controller<HTMLElement> {
   }
 
   setCurrentTrackActive() {
-    if (!this.playlist || !this.playlist.tracks || this.playlist.tracks.length === 0 || !this.currentTrackIdx) return;
+    if (!this.playlist || !this.playlist.tracks || this.playlist.tracks.length === 0 || this.currentTrackIdx === null) return;
     const currentTrack = this.playlist.tracks[this.currentTrackIdx];
     this.setTrackActive(currentTrack);
   }
