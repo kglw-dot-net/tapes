@@ -7,7 +7,7 @@ module InternetArchive
   @@searchQuery = 'collection:KingGizzardAndTheLizardWizard OR creator:"King Gizzard & The Lizard Wizard" OR ' +
                   'subject:"KGLW" OR subject:"kgatlw" OR subject:"king gizzard" OR ' +
                   'subject:"king gizzard & the lizard wizard" OR creator:"Stu Mackenzie" OR creator:"Bullant" OR ' +
-                  'creator:"Orbrose"'
+                  'creator:"Orbrose" OR creator:"The Murlocs"'
 
   def self.update(is_create_only)
     identifiers = getUploads
