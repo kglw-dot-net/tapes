@@ -67,6 +67,8 @@ export default class PlayerController extends Controller<HTMLElement> {
 
   isEmbedPlayer: boolean;
 
+  defaultSeekOffsetSeconds = 10;
+
   // Events
   showMobilePlayerUIIfMobile() {
     // If screen width is wider than mobileBreakpointPx, don't show mobile player UI
@@ -232,14 +234,17 @@ export default class PlayerController extends Controller<HTMLElement> {
     navigator.mediaSession.setActionHandler("pause", this.playPause.bind(this));
     navigator.mediaSession.setActionHandler("stop", this.resetAll.bind(this));
 
-    // navigator.mediaSession.setActionHandler("seekbackward", () => {});
-    // navigator.mediaSession.setActionHandler("seekforward", () => {});
+    navigator.mediaSession.setActionHandler("seekbackward", (details) => {
+      this.seekRelative(-(details.seekOffset ?? this.defaultSeekOffsetSeconds));
+    });
 
-    navigator.mediaSession.setActionHandler("seekto", (x) => {
-      const currentTrack = this.playlist[this.currentTrackIdx].track;
-      if (currentTrack == null) return;
-      currentTrack.seek(x.seekTime);
-      this.updateTrackPosition();
+    navigator.mediaSession.setActionHandler("seekforward", (details) => {
+      this.seekRelative(details.seekOffset ?? this.defaultSeekOffsetSeconds);
+    });
+
+    navigator.mediaSession.setActionHandler("seekto", (details) => {
+      if (details.seekTime == null) return;
+      this.seekToTime(details.seekTime);
     });
 
     navigator.mediaSession.setActionHandler("previoustrack", this.previousTrack.bind(this));
@@ -436,6 +441,28 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     if (this.hasMobilePlayerBackdropTarget)
       this.mobilePlayerBackdropTarget.src = url;//.style.backgroundImage = `url(${url})`;
+  }
+
+  seekToTime(seconds: number) {
+    if (this.playlist === null || this.currentTrackIdx === null) return;
+
+    const track = this.playlist.tracks[this.currentTrackIdx];
+    if (track?.howl == null) return;
+
+    const duration = track.duration ?? track.howl.duration();
+    const position = Math.max(0, Math.min(seconds, duration));
+
+    track.howl.seek(position);
+    this.updateTrackPosition();
+  }
+
+  seekRelative(offsetSecs: number) {
+    if (this.playlist === null || this.currentTrackIdx === null) return;
+
+    const howl = this.playlist.tracks[this.currentTrackIdx]?.howl;
+    if (howl == null) return;
+
+    this.seekToTime(howl.seek() + offsetSecs);
   }
 
   getFormattedTime(seconds: number) {
