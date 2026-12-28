@@ -38,11 +38,11 @@ module Tapes
       .where("LOWER(recording_files.name) LIKE ? OR LOWER(recording_files.name) LIKE ?", "%.mp3", "%.m4a")
       .distinct
       .find_each do |recording|
-      if RecordingFile.any? { |f| f.recording_id == recording.id and f.name.downcase.end_with? "mp3" }
+      if recording.recording_files.where("LOWER(name) LIKE ?", "%mp3").exists?
         puts "\tSetting default recording format for recording #{recording.id} to MP3..."
         recording.update(preferred_format: "MP3")
       else
-        if RecordingFile.any? { |f| f.recording_id == recording.id and f.name.downcase.end_with? "m4a" }
+        if recording.recording_files.where("LOWER(name) LIKE ?", "%m4a").exists?
           puts "\tSetting default recording format for recording #{recording.id} to M4A..."
           recording.update(preferred_format: "M4A")
         end
