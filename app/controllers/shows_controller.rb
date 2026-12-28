@@ -10,6 +10,8 @@ class ShowsController < ApplicationController
 
     @years = Show.where(is_active: true).select("strftime('%Y', date) AS year").distinct.map(&:year)
 
+    raise ActionController::RoutingError.new("Not Found") unless @years.include?(@year)
+
     all_shows = Show
       .where(is_active: true)
       .where("date >= ? AND date <= ?", "#{@year}-01-01", "#{@year}-12-31")
@@ -35,6 +37,8 @@ class ShowsController < ApplicationController
       .where("date >= ? AND date <= ?", "#{@year}-01-01", "#{@year}-12-31")
       .order("RANDOM()")
       .first
+
+    raise ActionController::RoutingError.new("Not Found") if show.nil?
 
     redirect_to show
   end
@@ -78,6 +82,9 @@ class ShowsController < ApplicationController
       .where("strftime('%m', date) = ?", "%02d" % @month)
       .select("cast(strftime('%e', date) as int) AS day, COUNT(*) AS show_count")
       .group("day")
+      .load
+
+    raise ActionController::RoutingError.new("Not Found") if @days.empty?
   end
 
   # GET /:month/:date
@@ -105,6 +112,9 @@ class ShowsController < ApplicationController
       .where("strftime('%m', date) = ?", "%02d" % @month)
       .where("strftime('%d', date) = ?", "%02d" % @date)
       .order(date: :desc)
+      .load
+
+    raise ActionController::RoutingError.new("Not Found") if @shows.empty?
   end
 
   # GET /:slug/partials/featured

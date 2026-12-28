@@ -26,61 +26,6 @@ Rails.application.routes.draw do
 
   get "about" => "pages#about"
 
-  # Shows controller
-
-  get "years" => "shows#years"
-
-  get ":year/random" => "shows#random", constraints: lambda { |request|
-    Show.where(is_active: true).select("strftime('%Y', date) AS year").distinct.map(&:year).include?(request.params[:year])
-  }
-
-  get ":year" => "shows#year", constraints: lambda { |request|
-    Show.where(is_active: true).select("strftime('%Y', date) AS year").distinct.map(&:year).include?(request.params[:year])
-  }
-
-  get ":slug" => "shows#show",
-    as: :show,
-    constraints: lambda { |request|
-      Show.where.not(slug: nil).where(is_active: true).pluck(:slug).include?(request.params[:slug])
-    }
-
-  get ":slug/partials/featured" => "shows#featured", constraints: lambda { |request|
-    Show.where.not(slug: nil).where(is_active: true).pluck(:slug).include?(request.params[:slug])
-  }
-
-  Date::MONTHNAMES.compact.each_with_index do |month, index|
-    get ":month" => "shows#month", constraints: lambda { |request|
-      index = Date::MONTHNAMES.compact.index { |m| m.casecmp(request.params[:month]) == 0 }
-
-      index.present? &&
-      Show.where(is_active: true)
-        .where("strftime('%m', date) = ?", "%02d" % (index + 1))
-        .exists?
-    }
-
-    get ":month/:date" => "shows#date", constraints: lambda { |request|
-      index = Date::MONTHNAMES.compact.index { |m| m.casecmp(request.params[:month]) == 0 }
-
-      index.present? &&
-      Show.where(is_active: true)
-        .where("strftime('%m', date) = ?", "%02d" % (index + 1))
-        .where("strftime('%d', date) = ?", "%02d" % request.params[:date])
-        .exists?
-    }
-
-    get "today/:month/:date" => "shows#today", constraints: lambda { |request|
-      Date::MONTHNAMES.compact.index { |m| m.casecmp(request.params[:month]) == 0 }.present?
-    }
-  end
-
-  get "archival" => "shows#archival"
-  get "top" => "shows#top"
-
-  get ":slug/embed" => "shows#embed",
-      constraints: lambda { |request|
-        Show.where.not(slug: nil).where(is_active: true).pluck(:slug).include?(request.params[:slug])
-      }
-
   # Discography controller
 
   get "songs" => "songs#index"
@@ -163,4 +108,22 @@ Rails.application.routes.draw do
   get "api/v1/songs.json" => "api#songs"
   get "api/v1/songs/:slug.json" => "api#song"
   get "api/v1/albums.json" => "api#albums"
+
+  # Shows controller
+
+  get "archival" => "shows#archival"
+  get "top" => "shows#top"
+  get "years" => "shows#years"
+
+  month = /#{Date::MONTHNAMES.compact.join("|")}/i
+  day = /\d{1,2}/
+
+  get ":year/random" => "shows#random", constraints: { year: /\d{4}/ }
+  get ":year" => "shows#year", constraints: { year: /\d{4}/ }
+  get ":month" => "shows#month", constraints: { month: }
+  get ":month/:date" => "shows#date", constraints: { month:, date: day }
+  get "today/:month/:date" => "shows#today", constraints: { month:, date: day }
+  get ":slug" => "shows#show", as: :show
+  get ":slug/partials/featured" => "shows#featured"
+  get ":slug/embed" => "shows#embed"
 end
