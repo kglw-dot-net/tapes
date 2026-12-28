@@ -182,7 +182,7 @@ class ApiController < ApplicationController
       data.distinct.map do |venue|
         {
           id: venue.id,
-          slug: venue.country.name.downcase + "/" + venue.slug,
+          slug: "#{venue.country.slug}/#{venue.slug}",
           name: venue.name,
           city: venue.city,
           region: venue.region,
