@@ -186,7 +186,7 @@ class ApiController < ApplicationController
           name: venue.name,
           city: venue.city,
           region: venue.region,
-          region_name: venue.country.name == "USA" ? ISO3166::Country["US"].subdivisions[venue.region].name : nil,
+          region_name: venue.country.name == "USA" ? ISO3166::Country["US"].subdivisions[venue.region]&.name : nil,
           country_id: venue.country_id,
           longitude: venue.longitude,
           latitude: venue.latitude,
