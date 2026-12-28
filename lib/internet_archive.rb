@@ -10,7 +10,9 @@ module InternetArchive
                   'creator:"Orbrose" OR creator:"The Murlocs"'
 
   def self.update(is_create_only)
-    identifiers = getUploads
+    identifiers = runInternetArchiveSearch(@@searchQuery).map { |x| x["identifier"] }
+
+    identifiers = (identifiers + Recording.pluck(:id)).uniq unless is_create_only
 
     identifiers.each { |identifier| updateRecording(identifier, is_create_only) }
   end
@@ -39,12 +41,6 @@ module InternetArchive
     end
 
     searchResults
-  end
-
-  def self.getUploads
-    identifiers = runInternetArchiveSearch(@@searchQuery).map { |x| x["identifier"] }
-    identifiers.concat(Recording.where.not(id: @identifiers).pluck(:id))
-    identifiers.uniq
   end
 
   def self.updateRecording (identifier, is_create_only = false)
