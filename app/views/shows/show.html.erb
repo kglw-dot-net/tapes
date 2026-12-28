@@ -33,18 +33,22 @@
   <% content_for :meta_image_alt, "Poster for #{@show.artist.name} at #{@show.venue.name} on #{show_full_title}" %>
 <% end %>
 
-<% if @show.color.present? %>
-  <% rgb = @show.color.split(",").map(&:to_i) %>
-  <% content_for :meta_color, format("#%02X%02X%02X", *rgb) %>
+<%
+  show_rgb = @show.color.to_s.match(/\A\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\z/)&.captures&.map(&:to_i)
+  show_rgb = nil unless show_rgb&.all? { |c| c <= 255 }
+%>
+
+<% if show_rgb %>
+  <% content_for :meta_color, format("#%02X%02X%02X", *show_rgb) %>
 <% end %>
 
 <div
   data-controller="show"
   class="transition"
   data-slug="<%= @show.slug %>"
-  <% if @show.color.present? %>
+  <% if show_rgb %>
   style="background-image: linear-gradient(
-    rgba(<%= @show.color %>, 0.75),
+    rgba(<%= show_rgb.join(", ") %>, 0.75),
       transparent 50%,
       transparent
     );"
