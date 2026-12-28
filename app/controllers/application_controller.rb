@@ -9,11 +9,17 @@ class ApplicationController < ActionController::Base
                .joins(:recordings)
                .includes(venue: :country)
                .where(is_active: true, recordings: { is_active: true })
-               .select("shows.*, MIN(recordings.uploaded_at) AS oldest_upload, MAX(recordings.uploaded_at) AS latest_upload")
+               .select(
+                 "shows.*, " \
+                 "COALESCE(MIN(recordings.uploaded_at), MIN(recordings.created_at)) AS oldest_upload, " \
+                 "COALESCE(MAX(recordings.uploaded_at), MAX(recordings.created_at)) AS latest_upload"
+               )
                .group("shows.id")
                .order("oldest_upload DESC")
                .limit(25)
-               .all
+               .to_a
+
+    @updated_at = @shows.map { |show| DateTime.parse(show.latest_upload) }.max || Time.now
 
     respond_to do |format|
       format.xml { render layout: false }

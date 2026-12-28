@@ -57,7 +57,7 @@ class ApiController < ApplicationController
           permalink: show.songfishPermalink
         },
 
-        artist_id: show.artist.id,
+        artist_id: show.artist_id,
         venue_id: show.venue_id,
         tour_id: show.tour_id,
 
