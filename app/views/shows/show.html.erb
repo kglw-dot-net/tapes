@@ -264,7 +264,7 @@
                     data: { action: "playlist#playTrack", track_title: track_title, recording_url: "/#{@show.slug}##{recording.id}" } do %>
                 <small><%= idx + 1 %></small>
                 <span><%= track_title %></span>
-                <small><%= Time.at(file.length).strftime("%-M:%S") %></small>
+                <small><%= format_track_length(file.length) %></small>
               <% end %>
             <% end %>
 

@@ -116,15 +116,10 @@ module InternetArchive
   end
 
   def self.getFileLength(x)
-    return nil if x.nil?
-    return x.to_f if x.include?(".")
+    return nil if x.blank?
 
-    if x.include?(":")
-      y = x.split(":")
-      return 60 * y[0].to_i + y[1].to_i
-    end
-
-    x.to_i
+    # IA gives lengths as seconds ("8484", "4067.69") or as [[H:]M]M:SS[.ss] ("45:43", "02:21:24")
+    x.to_s.split(":").reduce(0.0) { |total, part| total * 60 + part.to_f }
   end
 
   def self.loadOverrides(path)
