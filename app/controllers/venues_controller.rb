@@ -30,7 +30,15 @@ class VenuesController < ApplicationController
 
   # GET /venues/:country/:slug
   def venue
-    @venue = Venue.find_by(slug: params[:slug])
+    @country = Country.find_by(slug: params[:country])
+
+    if @country
+      @venue = Venue
+                 .joins(:shows)
+                 .where(country: @country, slug: params[:slug], shows: { is_active: true })
+                 .order(:id)
+                 .first
+    end
 
     raise ActionController::RoutingError.new("Not Found") if @venue.nil?
 
