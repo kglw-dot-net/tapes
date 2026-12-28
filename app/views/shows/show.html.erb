@@ -2,6 +2,15 @@
 
 
 <%
+  type_order = %w[SBD MTX AUD Mixed]
+  recording_types = @show.recordings
+    .where(is_active: true)
+    .joins(:recording_type)
+    .distinct
+    .pluck("recording_types.name")
+    .sort_by { |name| [type_order.index(name) || type_order.length, name] }
+    .join(" + ")
+
   page_title = "#{@show.artist.name.gsub(" & the Lizard Wizard", "")}: #{show_full_title}"
 
   meta_description = [
@@ -9,7 +18,7 @@
     [@show.venue.city, @show.venue.region, @show.venue.country&.name].reject { |s| s.blank? }.join(', '),
     @total_seconds > 0 ? "#{@hours}h #{@minutes}m" : '',
     @songs > 0 ? "#{@songs} song#{'s' unless @songs == 1}" : '',
-    'SBD + AUD',
+    recording_types,
     (@show.average_rating.present? and @show.count_ratings >= 3) ? "★#{format('%.1f', @show.average_rating)} on KGLW.net" : ''
   ].reject { |s| s.blank? }.join(' · ')
 %>
