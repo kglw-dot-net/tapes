@@ -1,59 +1,59 @@
 class PagesController < ApplicationController
   def get_hero_photos
     [
-      { url: "https://images.kglw.net/MxtbhSr.jpeg", vPosition: 42, credit: "Mason D, 2022-05-22 @ Millvale PA, USA" },
-      { url: "https://images.kglw.net/9ZkIXqu.jpeg", vPosition: 66, credit: "PurpleMoustache, 2022-10-15 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/zpHsooR.jpeg", vPosition: 80, credit: "TimelandIsWacky, 2022-10-15 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/McaDBtQ.jpeg", vPosition: 67, credit: "TimelandIsWacky, 2022-10-15 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/GdfqPya.jpeg", vPosition: 69, credit: "TimelandIsWacky, 2023-06-12 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/fdF9Eih.jpeg", vPosition: 65, credit: "TimelandIsWacky, 2023-06-12 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/Lcmqy3R.jpeg", vPosition: 80, credit: "TimelandIsWacky, 2023-06-13 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/7SeKDAf.jpeg", vPosition: 52, credit: "TimelandIsWacky, 2023-06-13 @ Chicago IL, USA" },
-      # { url: "https://images.kglw.net/iitPRcK.jpeg", vPosition: 35, credit: "Jakov Šafran, 2023-08-22 @ Padua, IT" },
-      # { url: "https://images.kglw.net/zYad5tv.jpg",  vPosition: 41, credit: "Jakov Šafran, 2023-08-22 @ Padua, IT" },
-      { url: "https://images.kglw.net/67r4c2o.jpeg", vPosition: 24, credit: "ToraTapes, 2024-05-22 @ Hamburg, DEU" },
-      { url: "https://images.kglw.net/EwOzwvQ.jpeg", vPosition: 30, credit: "ToraTapes, 2024-05-22 @ Hamburg, DEU" },
-      { url: "https://images.kglw.net/rZMIv1D.jpeg", vPosition: 79, credit: "ToraTapes, 2024-05-23 @ Amsterdam, NL" },
-      { url: "https://images.kglw.net/3GSPnAv.jpeg", vPosition: 44, credit: "ToraTapes, 2024-05-23 @ Amsterdam, NL" },
-      { url: "https://images.kglw.net/k5UuLsK.jpeg", vPosition: 69, credit: "ToraTapes, 2024-05-23 @ Amsterdam, NL" },
-      { url: "https://images.kglw.net/XAiaTWu.jpeg", vPosition: 36, credit: "Frytography3540, 2024-08-16 @ Queens NY, USA" },
-      { url: "https://images.kglw.net/vPTUIjH.jpeg", vPosition: 65, credit: "Shan Horan, 2024-08-19 @ Boston MA USA" },
-      { url: "https://images.kglw.net/co2LcZx.jpeg", vPosition: 55, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
-      { url: "https://images.kglw.net/95r8DHS.jpeg", vPosition: 60, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
-      { url: "https://images.kglw.net/mARaZSM.jpeg", vPosition: 72, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
-      { url: "https://images.kglw.net/T72u04p.jpeg", vPosition: 40, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
-      { url: "https://images.kglw.net/3LM4wSW.jpeg", vPosition: 23, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
-      { url: "https://images.kglw.net/702gWrN.jpeg", vPosition: 44, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
-      { url: "https://images.kglw.net/cZ7H1s4.jpeg", vPosition: 53, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
-      { url: "https://images.kglw.net/RPfFQnm.jpeg", vPosition: 20, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
-      { url: "https://images.kglw.net/sQKrODS.jpeg", vPosition: 55, credit: "Joe Lugo, 2024-08-27 @ Philadelphia PA, USA" },
-      { url: "https://images.kglw.net/LI2y3ZI.jpeg", vPosition: 42, credit: "Elliot Crotteau, 2024-08-28 @ Richmond VA, USA" },
-      { url: "https://images.kglw.net/nWPCl6C.jpeg", vPosition: 50, credit: "Elliot Crotteau, 2024-08-28 @ Richmond VA, USA" },
-      { url: "https://images.kglw.net/sOYEmqF.jpeg", vPosition: 42, credit: "Elliot Crotteau, 2024-08-28 @ Richmond VA, USA" },
-      { url: "https://images.kglw.net/D9qgiYX.jpeg", vPosition: 40, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/FprUDnN.jpeg", vPosition: 50, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/4GRF3Qw.jpeg", vPosition: 68, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/z4tBeEr.jpeg", vPosition: 70, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
-      { url: "https://images.kglw.net/r0XieGb.jpeg", vPosition: 53, credit: "lucid, 2024-09-09 @ Morrison CO, USA" },
-      { url: "https://images.kglw.net/Dlvl9z6.jpeg", vPosition: 50, credit: "Kevin Kenly, 2024-09-09 @ Red Rocks, USA" },
-      { url: "https://images.kglw.net/9nKT99B.jpeg", vPosition: 43, credit: "Bret Koons, 2024-09-09 @ Red Rocks, USA" },
-      { url: "https://images.kglw.net/qk4PHM2.jpeg", vPosition: 30, credit: "Theo Bahner, 2024-09-14 @ The Gorge, USA" },
-      { url: "https://images.kglw.net/khDmosK.jpeg", vPosition: 64, credit: "Theo Bahner, 2024-09-14 @ The Gorge, USA" },
-      { url: "https://images.kglw.net/JYiu7TH.jpeg", vPosition: 33, credit: "Axe, 2024-11-03 @ Paso Robles CA, USA" },
-      { url: "https://images.kglw.net/K2aNZr1.jpeg", vPosition: 70, credit: "Axe, 2024-11-03 @ Paso Robles CA, USA" },
-      { url: "https://images.kglw.net/PD3UNxn.jpeg", vPosition: 40, credit: "Axe, 2024-11-04 @ Stanford CA, USA" },
-      { url: "https://images.kglw.net/LLXzXWk.jpeg", vPosition: 60, credit: "Axe, 2024-11-04 @ Stanford CA, USA" },
-      { url: "https://images.kglw.net/lIxdgPN.jpeg", vPosition: 20, credit: "/u/roadhogmtn, 2024-11-10 @ Albuquerque NM, USA" },
-      { url: "https://images.kglw.net/DJz1gnQ.jpeg", vPosition: 67, credit: "photon.obscura, 2024-09-14 @ The Gorge, George WA, USA" },
-      { url: "https://images.kglw.net/nzJDFgv.jpeg", vPosition: 100, credit: "photon.obscura, 2024-11-02 @ San Diego CA, USA" },
-      { url: "https://images.kglw.net/FoOvMtm.jpeg", vPosition: 75, credit: "photon.obscura, 2024-11-03 @ Paso Robles CA, USA" },
-      { url: "https://images.kglw.net/zpxt05W.jpeg", vPosition: 45, credit: "photon.obscura, 2024-11-04 @ The Frost, Stanford CA, USA" },
-      { url: "https://images.kglw.net/tdiJzr9.jpeg", vPosition: 70, credit: "photon.obscura, 2024-11-06 @ San Francisco CA, USA" },
-      { url: "https://images.kglw.net/riZG18C.jpeg", vPosition: 80, credit: "photon.obscura, 2024-11-19 @ Atlanta GA, USA" },
-      { url: "https://images.kglw.net/MPKk3d2.jpeg", vPosition: 50, credit: "saffron, 2025-05-19 @ Lisbon, Portugal" },
-      { url: "https://images.kglw.net/CQDZY9p.jpeg", vPosition: 44, credit: "saffron, 2025-05-19 @ Lisbon, Portugal" },
-      { url: "https://images.kglw.net/9DOzZ99.jpeg", vPosition: 50, credit: "saffron, 2025-05-19 @ Lisbon, Portugal" },
-      { url: "https://images.kglw.net/KGLWnet_06112025_Tilburg_Poppodium-HU8A8092.jpg", vPosition: 25, credit: "dandy_gonna_wallop, 2025-11-06 @ Tilburg, Netherlands" }
+      { url: "https://images.kglw.net/MxtbhSr.jpeg", slug: "2022-05-22", vPosition: 42, credit: "Mason D, 2022-05-22 @ Millvale PA, USA" },
+      { url: "https://images.kglw.net/9ZkIXqu.jpeg", slug: "2022-10-15", vPosition: 66, credit: "PurpleMoustache, 2022-10-15 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/zpHsooR.jpeg", slug: "2022-10-15", vPosition: 80, credit: "TimelandIsWacky, 2022-10-15 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/McaDBtQ.jpeg", slug: "2022-10-15", vPosition: 67, credit: "TimelandIsWacky, 2022-10-15 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/GdfqPya.jpeg", slug: "2023-06-12", vPosition: 69, credit: "TimelandIsWacky, 2023-06-12 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/fdF9Eih.jpeg", slug: "2023-06-12", vPosition: 65, credit: "TimelandIsWacky, 2023-06-12 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/Lcmqy3R.jpeg", slug: "2023-06-13", vPosition: 80, credit: "TimelandIsWacky, 2023-06-13 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/7SeKDAf.jpeg", slug: "2023-06-13", vPosition: 52, credit: "TimelandIsWacky, 2023-06-13 @ Chicago IL, USA" },
+      # { url: "https://images.kglw.net/iitPRcK.jpeg", slug: "2023-08-22", vPosition: 35, credit: "Jakov Šafran, 2023-08-22 @ Padua, IT" },
+      # { url: "https://images.kglw.net/zYad5tv.jpg",  slug: "2023-08-22", vPosition: 41, credit: "Jakov Šafran, 2023-08-22 @ Padua, IT" },
+      { url: "https://images.kglw.net/67r4c2o.jpeg", slug: "2024-05-22", vPosition: 24, credit: "ToraTapes, 2024-05-22 @ Hamburg, DEU" },
+      { url: "https://images.kglw.net/EwOzwvQ.jpeg", slug: "2024-05-22", vPosition: 30, credit: "ToraTapes, 2024-05-22 @ Hamburg, DEU" },
+      { url: "https://images.kglw.net/rZMIv1D.jpeg", slug: "2024-05-23", vPosition: 79, credit: "ToraTapes, 2024-05-23 @ Amsterdam, NL" },
+      { url: "https://images.kglw.net/3GSPnAv.jpeg", slug: "2024-05-23", vPosition: 44, credit: "ToraTapes, 2024-05-23 @ Amsterdam, NL" },
+      { url: "https://images.kglw.net/k5UuLsK.jpeg", slug: "2024-05-23", vPosition: 69, credit: "ToraTapes, 2024-05-23 @ Amsterdam, NL" },
+      { url: "https://images.kglw.net/XAiaTWu.jpeg", slug: "2024-08-16", vPosition: 36, credit: "Frytography3540, 2024-08-16 @ Queens NY, USA" },
+      { url: "https://images.kglw.net/vPTUIjH.jpeg", slug: "2024-08-19", vPosition: 65, credit: "Shan Horan, 2024-08-19 @ Boston MA USA" },
+      { url: "https://images.kglw.net/co2LcZx.jpeg", slug: "2024-08-20", vPosition: 55, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
+      { url: "https://images.kglw.net/95r8DHS.jpeg", slug: "2024-08-20", vPosition: 60, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
+      { url: "https://images.kglw.net/mARaZSM.jpeg", slug: "2024-08-20", vPosition: 72, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
+      { url: "https://images.kglw.net/T72u04p.jpeg", slug: "2024-08-20", vPosition: 40, credit: "Mark Davidson, 2024-08-20 @ Portland ME, USA" },
+      { url: "https://images.kglw.net/3LM4wSW.jpeg", slug: "2024-08-27", vPosition: 23, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
+      { url: "https://images.kglw.net/702gWrN.jpeg", slug: "2024-08-27", vPosition: 44, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
+      { url: "https://images.kglw.net/cZ7H1s4.jpeg", slug: "2024-08-27", vPosition: 53, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
+      { url: "https://images.kglw.net/RPfFQnm.jpeg", slug: "2024-08-27", vPosition: 20, credit: "David Avidan, 2024-08-27 @ Philadelphia PA, USA" },
+      { url: "https://images.kglw.net/sQKrODS.jpeg", slug: "2024-08-27", vPosition: 55, credit: "Joe Lugo, 2024-08-27 @ Philadelphia PA, USA" },
+      { url: "https://images.kglw.net/LI2y3ZI.jpeg", slug: "2024-08-28", vPosition: 42, credit: "Elliot Crotteau, 2024-08-28 @ Richmond VA, USA" },
+      { url: "https://images.kglw.net/nWPCl6C.jpeg", slug: "2024-08-28", vPosition: 50, credit: "Elliot Crotteau, 2024-08-28 @ Richmond VA, USA" },
+      { url: "https://images.kglw.net/sOYEmqF.jpeg", slug: "2024-08-28", vPosition: 42, credit: "Elliot Crotteau, 2024-08-28 @ Richmond VA, USA" },
+      { url: "https://images.kglw.net/D9qgiYX.jpeg", slug: "2024-09-01", vPosition: 40, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/FprUDnN.jpeg", slug: "2024-09-01", vPosition: 50, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/4GRF3Qw.jpeg", slug: "2024-09-01", vPosition: 68, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/z4tBeEr.jpeg", slug: "2024-09-01", vPosition: 70, credit: "the.bread.photography, 2024-09-01 @ Chicago IL, USA" },
+      { url: "https://images.kglw.net/r0XieGb.jpeg", slug: "2024-09-09late", vPosition: 53, credit: "lucid, 2024-09-09 @ Morrison CO, USA" },
+      { url: "https://images.kglw.net/Dlvl9z6.jpeg", slug: "2024-09-09early", vPosition: 50, credit: "Kevin Kenly, 2024-09-09 @ Red Rocks, USA" },
+      { url: "https://images.kglw.net/9nKT99B.jpeg", slug: "2024-09-09late", vPosition: 43, credit: "Bret Koons, 2024-09-09 @ Red Rocks, USA" },
+      { url: "https://images.kglw.net/qk4PHM2.jpeg", slug: "2024-09-14", vPosition: 30, credit: "Theo Bahner, 2024-09-14 @ The Gorge, USA" },
+      { url: "https://images.kglw.net/khDmosK.jpeg", slug: "2024-09-14", vPosition: 64, credit: "Theo Bahner, 2024-09-14 @ The Gorge, USA" },
+      { url: "https://images.kglw.net/JYiu7TH.jpeg", slug: "2024-11-03", vPosition: 33, credit: "Axe, 2024-11-03 @ Paso Robles CA, USA" },
+      { url: "https://images.kglw.net/K2aNZr1.jpeg", slug: "2024-11-03", vPosition: 70, credit: "Axe, 2024-11-03 @ Paso Robles CA, USA" },
+      { url: "https://images.kglw.net/PD3UNxn.jpeg", slug: "2024-11-04", vPosition: 40, credit: "Axe, 2024-11-04 @ Stanford CA, USA" },
+      { url: "https://images.kglw.net/LLXzXWk.jpeg", slug: "2024-11-04", vPosition: 60, credit: "Axe, 2024-11-04 @ Stanford CA, USA" },
+      { url: "https://images.kglw.net/lIxdgPN.jpeg", slug: "2024-11-10", vPosition: 20, credit: "/u/roadhogmtn, 2024-11-10 @ Albuquerque NM, USA" },
+      { url: "https://images.kglw.net/DJz1gnQ.jpeg", slug: "2024-09-14", vPosition: 67, credit: "photon.obscura, 2024-09-14 @ The Gorge, George WA, USA" },
+      { url: "https://images.kglw.net/nzJDFgv.jpeg", slug: "2024-11-02", vPosition: 100, credit: "photon.obscura, 2024-11-02 @ San Diego CA, USA" },
+      { url: "https://images.kglw.net/FoOvMtm.jpeg", slug: "2024-11-03", vPosition: 75, credit: "photon.obscura, 2024-11-03 @ Paso Robles CA, USA" },
+      { url: "https://images.kglw.net/zpxt05W.jpeg", slug: "2024-11-04", vPosition: 45, credit: "photon.obscura, 2024-11-04 @ The Frost, Stanford CA, USA" },
+      { url: "https://images.kglw.net/tdiJzr9.jpeg", slug: "2024-11-06", vPosition: 70, credit: "photon.obscura, 2024-11-06 @ San Francisco CA, USA" },
+      { url: "https://images.kglw.net/riZG18C.jpeg", slug: "2024-11-19", vPosition: 80, credit: "photon.obscura, 2024-11-19 @ Atlanta GA, USA" },
+      { url: "https://images.kglw.net/MPKk3d2.jpeg", slug: "2025-05-19", vPosition: 50, credit: "saffron, 2025-05-19 @ Lisbon, Portugal" },
+      { url: "https://images.kglw.net/CQDZY9p.jpeg", slug: "2025-05-19", vPosition: 44, credit: "saffron, 2025-05-19 @ Lisbon, Portugal" },
+      { url: "https://images.kglw.net/9DOzZ99.jpeg", slug: "2025-05-19", vPosition: 50, credit: "saffron, 2025-05-19 @ Lisbon, Portugal" },
+      { url: "https://images.kglw.net/KGLWnet_06112025_Tilburg_Poppodium-HU8A8092.jpg", slug: "2025-11-06", vPosition: 25, credit: "dandy_gonna_wallop, 2025-11-06 @ Tilburg, Netherlands" }
     ]
   end
 
@@ -102,27 +102,8 @@ class PagesController < ApplicationController
     @sbd_count = stats[:sbd_count]
     @aud_count = stats[:aud_count]
 
-    hero_photos = get_hero_photos
-
-    hero_photos.each do |photo|
-      date = photo[:credit].match(/\d{4}-\d{2}-\d{2}/).to_s
-
-      if Show.where(date: date).count != 1
-        if date != "2024-09-09"
-          puts "HERO PHOTOS: No show found for #{date}!"
-          next
-        end
-
-        slug = photo[:url].include?("Dlvl9z6") ? "2024-09-09early" : "2024-09-09late"
-        show = Show.find_by(slug: slug)
-      else
-        show = Show.find_by(date: date)
-      end
-
-      photo[:credit] = photo[:credit].sub(", ", ", <a class='link link-hover link-primary' href='/#{show.slug}'>") + "</a>"
-    end
-
-    @hero_photo = hero_photos.sample
+    @hero_photo = get_hero_photos.sample
+    @hero_photo[:credit] = @hero_photo[:credit].sub(", ", ", <a class='link link-hover link-primary' href='/#{@hero_photo[:slug]}'>") + "</a>"
   end
 
   def hero_photos
