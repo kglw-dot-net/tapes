@@ -29,18 +29,11 @@ class Searcher
     end
 
     if query.present? && query.length >= 3
+      columns = %w[date title venues.name venues.city venues.region countries.name
+                   show_tags.name songs.name artists.name recording_types.name]
       data = data.where(
-        "date LIKE :q OR
-        title LIKE :q OR
-        venues.name LIKE :q OR
-        venues.city LIKE :q OR
-        venues.region LIKE :q OR
-        countries.name LIKE :q OR
-        show_tags.name LIKE :q OR
-        songs.name LIKE :q OR
-        artists.name LIKE :q OR
-        recording_types.name LIKE :q",
-        q: "%#{query}%"
+        columns.map { |column| "#{column} LIKE :q ESCAPE '\\'" }.join(" OR "),
+        q: "%#{Show.sanitize_sql_like(query)}%"
       )
     end
 
