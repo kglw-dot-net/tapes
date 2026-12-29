@@ -6,7 +6,7 @@ class RecordingFile < ApplicationRecord
   }
 
   def self.download_url(identifier, name)
-    path = [identifier, *name.to_s.split("/")].map { |segment| ERB::Util.url_encode(segment) }.join("/")
+    path = [ identifier, *name.to_s.split("/") ].map { |segment| ERB::Util.url_encode(segment) }.join("/")
     "https://archive.org/download/#{path}"
   end
 
