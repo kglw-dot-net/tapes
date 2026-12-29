@@ -18,7 +18,7 @@ gem "stimulus-rails"
 gem "jbuilder"
 
 # For retrieving data from Songfish API
-gem "faraday", "~> 2.14"
+gem "faraday", "~> 2.17"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
