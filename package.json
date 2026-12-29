@@ -15,7 +15,7 @@
     "dexie": "^4.4.7",
     "howler": "^2.2.4",
     "leaflet": "^1.9.4",
-    "leaflet.markercluster": "^1.5.3",
+    "leaflet.markercluster": "^2.0.0",
     "sortablejs": "^1.15.7",
     "stimulus-use": "^0.52.3",
     "stimulus-vite-helpers": "^3.1.0",
