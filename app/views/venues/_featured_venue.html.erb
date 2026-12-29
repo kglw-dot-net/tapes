@@ -1,10 +1,8 @@
+<% poster_url = venue.shows.where(is_active: true).where.not(poster_url: nil).order('date DESC').first&.poster_url %>
+<% show_count = venue.shows.where(is_active: true).count %>
+
 <a href="/venues/<%= venue.country.slug %>/<%= venue.slug %>" class="featured-item">
-  <% poster_url = venue.shows.where(is_active: true).where.not(poster_url: nil).order('date DESC').first&.poster_url %>
-
-  <img src="<%= poster_url.blank? ? asset_path('missing.png') : poster_url %>" class="w-full"/>
-
-  <h4 class="text-primary mt-1"><%= CGI.unescapeHTML venue.name %></h4>
-  <% show_count = venue.shows.where(is_active: true).count %>
-
-  <small><%= CGI.unescapeHTML venue.city %> &bull; <%= show_count %> show<%= 's' unless show_count == 1 %></small>
+  <img src="<%= poster_url.blank? ? asset_path('missing.png') : poster_url %>" class="featured-item-image"/>
+  <h4 class="featured-item-title"><%= CGI.unescapeHTML venue.name %></h4>
+  <small class="featured-item-detail"><%= CGI.unescapeHTML venue.city %> &bull; <%= show_count %> show<%= 's' unless show_count == 1 %></small>
 </a>

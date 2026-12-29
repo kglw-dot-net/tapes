@@ -21,7 +21,49 @@
     }
 
     .featured-item {
-        @apply basis-0 grow hover:bg-white/5 transition py-3 px-2 rounded-xl text-center h-fit;
+        @apply basis-0 grow h-fit flex flex-col gap-1.5 p-1.5 rounded-xl text-left transition
+            hover:bg-black/5 dark:hover:bg-white/5;
+    }
+
+    .featured-item-image {
+        @apply w-full mb-1 rounded-[10px] shadow-[0_10px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.45)];
+        aspect-ratio: auto 3 / 4;
+    }
+
+    .featured-item-title {
+        @apply text-base font-bold text-black dark:text-white;
+    }
+
+    .featured-item-detail {
+        @apply text-[13px] leading-snug text-gray-600 dark:text-[#A6ADBB];
+    }
+
+    .featured-show .featured-item-title {
+        @apply tabular-nums;
+    }
+
+    .featured-show-name {
+        @apply text-sm font-semibold leading-tight text-black dark:text-white;
+    }
+
+    .featured-show-venue {
+        @apply font-medium text-black dark:text-white;
+    }
+
+    .featured-show-stats {
+        @apply flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] tabular-nums text-gray-600 dark:text-[#A6ADBB];
+    }
+
+    .featured-show-rating {
+        @apply inline-flex items-center gap-0.5 font-semibold text-black dark:text-white;
+    }
+
+    .featured-show-rating .star {
+        @apply text-[rgb(218,172,24)] dark:text-[rgb(250,204,21)];
+    }
+
+    .featured-show-incomplete {
+        @apply px-[7px] rounded-full bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-300 text-xs font-semibold;
     }
 
     .horizontal-scroll {

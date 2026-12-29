@@ -37,16 +37,16 @@
                 link += "/#{venue.slug}"
               end
             end
+
+            poster_url = country.venues.joins(:shows).where(shows: { is_active: true }).where.not(shows: { poster_url: nil }).order('shows.date DESC').first&.shows&.first&.poster_url
           %>
+
           <a href="<%= link %>" class="featured-item">
-            <% poster_url = country.venues.joins(:shows).where(shows: { is_active: true }).where.not(shows: { poster_url: nil }).order('shows.date DESC').first&.shows&.first&.poster_url %>
-
-            <img src="<%= poster_url.blank? ? asset_path('missing.png') : poster_url %>" class="w-full"/>
-
-            <h4 class="text-primary mt-1"><%= country.name %></h4>
-
-            <small><%= venue_count %> venue<%= 's' unless venue_count == 1 %> &bull; <%= show_count %>
-              show<%= 's' unless show_count == 1 %></small>
+            <img src="<%= poster_url.blank? ? asset_path('missing.png') : poster_url %>" alt="" class="featured-item-image"/>
+            <h4 class="featured-item-title"><%= country.name %></h4>
+            <small class="featured-item-detail">
+              <%= venue_count %> venue<%= 's' unless venue_count == 1 %> &bull; <%= show_count %> show<%= 's' unless show_count == 1 %>
+            </small>
           </a>
         <% end %>
       </div>

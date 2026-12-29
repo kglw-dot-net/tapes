@@ -7,12 +7,9 @@
   <div class="responsive-grid bg-base-100 rounded-xl shadow-xl p-5">
     <% @artists.each do |a| %>
       <a href="<%= url_for a %>" class="featured-item">
-        <div class="indicator w-full">
-          <img src="<%= a[:poster_url].blank? ? asset_path('missing.png') : a[:poster_url] %>" />
-        </div>
-
-        <h4 class="text-primary mt-1"><%= a %></h4>
-        <small><%= a[:show_count] %> show<%= 's' unless a[:show_count] == 1 %></small>
+        <img src="<%= a[:poster_url].blank? ? asset_path('missing.png') : a[:poster_url] %>" class="featured-item-image" />
+        <h4 class="featured-item-title"><%= a %></h4>
+        <small class="featured-item-detail"><%= a[:show_count] %> show<%= 's' unless a[:show_count] == 1 %></small>
       </a>
     <% end %>
   </div>

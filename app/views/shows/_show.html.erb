@@ -1,72 +1,63 @@
+<%
+  recordings = show.recordings.select(&:is_active)
+  artist = @artists.find { |a| a.id == show.artist_id }
+  minutes = (show.duration.to_i / 60).floor
+%>
+
 <a
   href="/<%= show.slug %>"
   data-turbo-frame="_top"
   data-favourites-target="featuredShow"
   class="featured-item featured-show"
 >
-  <div class="indicator w-full">
-    <%# <span class="indicator-item badge badge-primary shadow" style="margin-right: 15%;margin-top: 8%;">1hr35</span>
-        <span class="indicator-item badge badge-secondary shadow" style="margin-right: 15%;margin-top: 20%;">7 tapes</span>
-        <span class="indicator-item badge badge-neutral shadow" style="margin-right: 15%;margin-top: 32%;">SBD</span> %>
+  <img
+    class="featured-item-image"
+    src="<%= show.poster_url || (asset_path 'missing.png') %>"
+    alt="<%= show.poster_url ? "Poster for #{CGI.unescapeHTML show.venue.name}" : '' %>"
+  />
 
-    <span class="indicator-item badge badge-primary bg-opacity-60 backdrop-blur shadow transform-none mr-3 mt-3">
-      <%= show.recordings.where(is_active: true).count %>
-      tape<%= 's' unless show.recordings.where(is_active: true).count == 1 %>
+  <span class="flex items-center gap-1.5">
+    <span class="featured-item-title flex-1 min-w-0"><%= show.date %></span>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"
+         class="size-4 flex-none text-pink-500 favourite-icon active hidden" role="img" aria-label="Favourite">
+      <path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>
+    </svg>
+  </span>
+
+  <% if show.title.present? %>
+    <span class="featured-show-name"><%= show.title %></span>
+  <% end %>
+
+  <span class="featured-item-detail">
+    <% if artist && artist.name != 'King Gizzard & The Lizard Wizard' %>
+      <span class="featured-show-venue font-semibold"><%= artist.name %></span><br>
+    <% end %>
+    <span class="featured-show-venue"><%= CGI.unescapeHTML show.venue.name %></span><br>
+    <span><%= CGI.unescapeHTML [show.venue.city, show.venue.region, show.venue.country.name].reject(&:blank?).join(', ') %></span>
+  </span>
+
+  <span class="featured-show-stats">
+    <span class="inline-flex items-center gap-1">
+      <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"></rect><circle cx="8" cy="11.5" r="2"></circle><circle cx="16" cy="11.5" r="2"></circle><path d="M7 19l2-3h6l2 3"></path></svg>
+      <%= recordings.size %><span class="sr-only"> tape<%= 's' unless recordings.size == 1 %></span>
     </span>
 
-    <% if show.duration&.nonzero? %>
-            <span
-              class="indicator-item badge badge-neutral bg-opacity-60 backdrop-blur shadow transform-none mr-3"
-              style="margin-top:calc(0.5rem + 1.25rem + 0.5rem) !important;"
-            >
-              <% minutes = (show.duration / 60).floor %>
-              <% hours = (minutes / 60).floor %>
-              <%= format('%01d', hours) %>hr<%= format('%02d', minutes % 60) %>
-            </span>
-    <% end %>
-
-    <% unless show.average_rating.nil? or show.count_ratings < 3 %>
-            <span
-              class="indicator-item badge badge-warning bg-opacity-60 backdrop-blur shadow transform-none mr-3"
-              <% if show.duration&.nonzero? %>
-              style="margin-top:calc(0.5rem + 1.25rem + 0.5rem + 1.25rem + 0.25rem) !important;"
-              <% else %>
-              style="margin-top:calc(0.5rem + 1.25rem + 0.5rem) !important;"
-              <% end %>
-              >
-              <%= format('%.1f', show.average_rating) %>&#9733;
-            </span>
-    <% end %>
-
-    <% if show.recordings.where(is_active: true).all?(&:is_incomplete) %>
-      <div class="flex-grow"></div>
-      <span class="indicator-item badge badge-error bg-opacity-60 backdrop-blur shadow transform-none mr-3 top-auto bottom-0 mb-3">
-        Incomplete
+    <% if minutes > 0 %>
+      <span class="inline-flex items-center gap-1">
+        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+        <span class="sr-only">Length </span><%= minutes >= 60 ? "#{minutes / 60}h #{format('%02d', minutes % 60)}m" : "#{minutes}m" %>
       </span>
     <% end %>
 
-    <img class="rounded-xl" src="<%= show.poster_url || (asset_path 'missing.png') %>"/>
-  </div>
-
-
-  <h4 class="text-primary mt-1">
-    <%= show.date %>
-    <%= raw '&mdash;' if show.title.present? %>
-    <%= show.title %>
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-         stroke="currentColor" class="size-6 favourite-icon active inline hidden">
-      <path stroke-linecap="round" stroke-linejoin="round"
-            d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>
-    </svg>
-  </h4>
-
-  <small>
-
-    <% if (artist = @artists.find { |a| a.id == show.artist_id }) %>
-      <%= artist.name %> &bull;
+    <% unless show.average_rating.nil? or show.count_ratings < 3 %>
+      <span class="featured-show-rating">
+        <span class="star" aria-hidden="true">&#9733;</span>
+        <span class="sr-only">Rated </span><%= format('%.1f', show.average_rating) %>
+      </span>
     <% end %>
 
-    <%= CGI.unescapeHTML show.venue.name %> &bull;
-    <%= CGI.unescapeHTML [show.venue.city, show.venue.region, show.venue.country.name].reject(&:blank?).join(', ') %>
-  </small>
+    <% if recordings.any? && recordings.all?(&:is_incomplete) %>
+      <span class="featured-show-incomplete">Incomplete</span>
+    <% end %>
+  </span>
 </a>

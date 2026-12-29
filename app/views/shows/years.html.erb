@@ -17,12 +17,9 @@
     <div class="responsive-grid bg-base-100 rounded-xl shadow-xl p-5">
         <% @years.each do |year| %>
             <a href="/<%= year[:year] %>" class="featured-item">
-                <div class="indicator w-full">
-                    <img src="<%= year[:poster_url].blank? ? asset_path('missing.png') : year[:poster_url] %>" />
-                </div>
-        
-                <h4 class="text-primary mt-1"><%= year[:year] %></h4>
-                <small><%= year[:show_count] %> show<%= 's' unless year[:show_count] == 1 %></small>
+                <img src="<%= year[:poster_url].blank? ? asset_path('missing.png') : year[:poster_url] %>" class="featured-item-image" />
+                <h4 class="featured-item-title"><%= year[:year] %></h4>
+                <small class="featured-item-detail"><%= year[:show_count] %> show<%= 's' unless year[:show_count] == 1 %></small>
             </a>
         <% end %>
     </div>
