@@ -1,4 +1,6 @@
-<div class="navbar bg-white dark:bg-black shadow-xl">
+<div class="navbar bg-white dark:bg-black shadow-xl sticky top-0 z-20 navbar-fade<%= ' at-top' if content_for?(:transparent_navbar) %>"
+		 data-controller="navbar"
+		 data-navbar-transparent-at-top-value="<%= content_for?(:transparent_navbar) %>">
 	<div class="navbar-start">
 		<div class="dropdown">
 			<div tabindex="0" role="button" class="btn btn-ghost lg:hidden">
@@ -18,6 +20,10 @@
 						<li><%= link_to 'By Location', '/venues' %></li>
 						<li><%= link_to 'By Song', '/songs' %></li>
 						<li><%= link_to 'By Year', '/years' %></li>
+						<li class="font-bold text-xs ml-2 my-3">Show Tags</li>
+						<% @show_tags.each do |tag| %>
+							<li><a href="/tags/<%= tag.slug %>"><%= tag.name %></a></li>
+						<% end %>
 					</ul>
 				</li>
 
@@ -30,14 +36,6 @@
 					</ul>
 				</li>
 
-				<li>
-					<strong>Show Tags</strong>
-					<ul class="p-2">
-						<% @show_tags.each do |tag| %>
-							<li><a href="/tags/<%= tag.slug %>"><%= tag.name %></a></li>
-						<% end %>
-					</ul>
-				</li>
 
 				<li>
 					<strong>Notable Tracks</strong>
@@ -58,7 +56,7 @@
 		</a>
 	</div>
 	<div class="navbar-center hidden lg:flex">
-		<ul class="menu menu-horizontal px-1">
+		<ul class="menu menu-horizontal px-1 text-black dark:text-white">
 			<li>
 				<details class="z-[1000]">
 					<summary>Shows</summary>
@@ -70,6 +68,10 @@
 						<li><%= link_to 'By Location', '/venues' %></li>
 						<li><%= link_to 'By Song', '/songs' %></li>
 						<li><%= link_to 'By Year', '/years' %></li>
+						<li class="font-bold text-xs ml-4 my-3">Show Tags</li>
+						<% @show_tags.each do |tag| %>
+							<li><a href="/tags/<%= tag.slug %>"><%= tag.name %></a></li>
+						<% end %>
 					</ul>
 				</details>
 			</li>
@@ -85,16 +87,6 @@
 				</details>
 			</li>
 
-			<li>
-				<details class="z-[1000]">
-					<summary>Show Tags</summary>
-					<ul class="p-2 shadow-xl top-8 w-64">
-						<% @show_tags.each do |tag| %>
-							<li><a href="/tags/<%= tag.slug %>"><%= tag.name %></a></li>
-						<% end %>
-					</ul>
-				</details>
-			</li>
 
 			<li>
 				<details class="z-[1000]">
@@ -112,16 +104,18 @@
 	</div>
 
 	<div class="navbar-end">
-		<a href="/search" class="btn btn-ghost text-black dark:text-white font-normal">
-			<span class="hidden lg:block">Search</span>
-			<svg class="h-[1em]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-				<g
-					stroke-linejoin="round"
-					stroke-linecap="round"
-					stroke-width="2.5"
-					fill="none"
-					stroke="currentColor"
-				>
+		<a href="/search" class="hidden md:flex items-center gap-2 h-11 pl-3.5 pr-5 rounded-full border border-black/10 dark:border-white/10 bg-base-100 text-[15px] text-gray-600 dark:text-[#A6ADBB] whitespace-nowrap hover:border-black/25 dark:hover:border-white/25 transition-colors">
+			<svg class="size-[18px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+				<g stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" fill="none" stroke="currentColor">
+					<circle cx="11" cy="11" r="8"></circle>
+					<path d="m21 21-4.3-4.3"></path>
+				</g>
+			</svg>
+			Search shows, songs, venues
+		</a>
+		<a href="/search" class="btn btn-ghost text-black dark:text-white font-normal md:hidden" aria-label="Search">
+			<svg class="h-[1em]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+				<g stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" fill="none" stroke="currentColor">
 					<circle cx="11" cy="11" r="8"></circle>
 					<path d="m21 21-4.3-4.3"></path>
 				</g>

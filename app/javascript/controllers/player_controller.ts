@@ -148,8 +148,10 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     if (currentTrack == null) return;
 
-    if (isPlaying && !currentTrack.playing())
+    if (isPlaying && !currentTrack.playing()) {
+      this.setPlaybackState('buffering');
       currentTrack.play();
+    }
 
     if (!isPlaying && currentTrack.playing())
       currentTrack.pause();
@@ -169,6 +171,8 @@ export default class PlayerController extends Controller<HTMLElement> {
 
   goToCurrentTrackRecording() {
     if (this.currentTrackIdx === null) return;
+
+    window.dispatchEvent(new CustomEvent('player:show-recording', { detail: { id: this.playlist.id } }));
     window.Turbo.visit(this.playlist.tracks[this.currentTrackIdx].recordingUrl);
   }
 
@@ -212,6 +216,8 @@ export default class PlayerController extends Controller<HTMLElement> {
   // Called on initial page load only
   initialize() {
     this.mobileBreakpointPx = 1024;
+
+    window.addEventListener('player:play-pause', () => this.playPause());
 
     this.iOS = [
         'iPad Simulator',
@@ -430,6 +436,9 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     this.playlist = null;
 
+    this.setPlaybackState(null);
+    this.markPlayingRecording();
+
     this.element.dataset.id = "";
     this.element.dataset.slug = "";
 
@@ -526,6 +535,7 @@ export default class PlayerController extends Controller<HTMLElement> {
 
       onplay: () => {
         this.setIsPlayingDisplay(true);
+        this.setPlaybackState('playing');
 
         // If there is a next track, load it
         if (this.currentTrackIdx != this.playlist.tracks.length - 1) {
@@ -546,7 +556,16 @@ export default class PlayerController extends Controller<HTMLElement> {
 
       onpause: () => {
         this.setIsPlayingDisplay(false);
+        this.setPlaybackState('paused');
         this.clearPositionInterval();
+      },
+
+      onloaderror: () => {
+        if (this.isCurrentTrack(track)) this.setPlaybackState('paused');
+      },
+
+      onplayerror: () => {
+        if (this.isCurrentTrack(track)) this.setPlaybackState('paused');
       },
 
       onend: () => {
@@ -556,6 +575,42 @@ export default class PlayerController extends Controller<HTMLElement> {
           this.playTrack(this.currentTrackIdx + 1, true);
       }
     });
+
+    const audio: HTMLAudioElement | undefined = (track.howl as any)._sounds?.[0]?._node;
+
+    if (audio instanceof HTMLAudioElement) {
+      audio.addEventListener('waiting', () => {
+        if (this.isCurrentTrack(track) && track.howl.playing()) this.setPlaybackState('buffering');
+      });
+
+      audio.addEventListener('playing', () => {
+        if (this.isCurrentTrack(track)) this.setPlaybackState('playing');
+      });
+    }
+  }
+
+  isCurrentTrack(track: Track) {
+    return this.playlist != null && this.currentTrackIdx !== null && this.playlist.tracks[this.currentTrackIdx] === track;
+  }
+
+  markPlayingRecording() {
+    const id = this.playlist?.id;
+
+    if (id)
+      document.documentElement.dataset.playingRecording = id;
+    else
+      delete document.documentElement.dataset.playingRecording;
+
+    document.querySelectorAll<HTMLElement>('.recording-card').forEach(card => {
+      card.classList.toggle('is-playing', !!id && card.dataset.recordingId === id);
+    });
+  }
+
+  setPlaybackState(state: 'playing' | 'paused' | 'buffering' | null) {
+    if (state === null)
+      delete document.documentElement.dataset.playerState;
+    else
+      document.documentElement.dataset.playerState = state;
   }
 
   playTrack(index: number, isSubsequentPlay = false) {
@@ -577,6 +632,7 @@ export default class PlayerController extends Controller<HTMLElement> {
       this.loadTrack(track, isSubsequentPlay);
     }
 
+    this.setPlaybackState('buffering');
     track.howl.play();
   }
 
@@ -588,6 +644,7 @@ export default class PlayerController extends Controller<HTMLElement> {
 
   setTrackActive(track: Track) {
     this.setTrackTitle(track.title);
+    this.markPlayingRecording();
 
     document.querySelectorAll('.track.active').forEach(trackElement => {
       trackElement.classList.remove('active');

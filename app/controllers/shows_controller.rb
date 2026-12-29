@@ -60,6 +60,23 @@ class ShowsController < ApplicationController
       .joins(:set_songs)
       .pluck(:song_id)
       .count
+
+    neighbours = Show.where(is_active: true, artist_id: @show.artist_id).where.not(id: @show.id).includes(venue: :country)
+    position = { date: @show.date, order: @show.order, slug: @show.slug }
+
+    @previous_show = neighbours
+      .where(<<~SQL, position)
+        shows.date < :date OR (shows.date = :date AND (shows."order" < :order OR (shows."order" = :order AND shows.slug < :slug)))
+      SQL
+      .order(date: :desc, order: :desc, slug: :desc)
+      .first
+
+    @next_show = neighbours
+      .where(<<~SQL, position)
+        shows.date > :date OR (shows.date = :date AND (shows."order" > :order OR (shows."order" = :order AND shows.slug > :slug)))
+      SQL
+      .order(:date, :order, :slug)
+      .first
   end
 
   def embed

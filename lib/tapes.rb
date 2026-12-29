@@ -105,16 +105,16 @@ module Tapes
       pending = run.select { |show| show.color.nil? && show.poster_url.present? }
       next if pending.empty?
 
-      taken = (run - pending).filter_map { |show| parseColor(show.color) }
+      candidates = run.map do |show|
+        next [ { rgb: parseColor(show.color), score: 1.0 } ].select { |c| c[:rgb] } unless pending.include?(show)
 
-      candidates = pending.map do |show|
         puts "\tGetting colors for show #{show.slug || show.id}..."
         pixels = getPosterPixels(show.poster_url)
         pixels.nil? ? [] : posterColorCandidates(pixels)
       end
 
-      pending.zip(pickDistinctColors(candidates, taken)).each do |show, rgb|
-        next if rgb.nil?
+      run.zip(pickDistinctColors(candidates)).each do |show, rgb|
+        next if rgb.nil? || !pending.include?(show)
 
         puts "\tSetting color for show #{show.slug || show.id} to #{rgb.join(",")}..."
         show.update(color: rgb.join(","))
@@ -136,7 +136,7 @@ module Tapes
     end
   end
 
-  def self.pickDistinctColors(candidate_lists, taken = [])
+  def self.pickDistinctColors(candidate_lists)
     options = candidate_lists.map do |candidates|
       top = candidates.first&.fetch(:score).to_f
       candidates.first(4).map { |c| [ c[:rgb], top.positive? ? c[:score] / top : 0.0 ] }
@@ -154,8 +154,10 @@ module Tapes
       return search.(i + 1, chosen + [ nil ], total) if options[i].empty?
 
       options[i].each do |rgb, score|
-        clashes = (taken + chosen.compact).any? { |other| getColorDistance(rgb, other) < 0.12 }
-        search.(i + 1, chosen + [ rgb ], total + score - (clashes ? 2 : 0))
+        penalty = chosen.each_with_index.sum do |other, j|
+          other && getColorDistance(rgb, other) < 0.12 ? 2.0 / (i - j) : 0
+        end
+        search.(i + 1, chosen + [ rgb ], total + score - penalty)
       end
     end
 

@@ -1,4 +1,6 @@
 <% content_for :hide_navbar, true %>
+<% content_for :body_class, "show-page min-h-screen" %>
+<% content_for :body_style, show_palette_style(show_rgb(@show)) %>
 <% show_full_title = "#{@show.date.strftime("%Y-%m-%d")}#{(@show.title.present? ? '—' + @show.title : '')}" %>
 
 <div class="flex items-center gap-3 mb-1 py-1 px-2 bg-primary-content dark:bg-black fixed top-0 w-full z-[1]" data-controller="player"
@@ -49,7 +51,7 @@
 
     <% color = case recording.recording_type.name
                when 'SBD' then 'primary'
-               when 'AUD' then 'secondary'
+               when 'AUD' then 'secondary badge-secondary-contrast'
                when 'MTX' then 'accent'
                else 'neutral'
                end
@@ -61,6 +63,9 @@
       data-playlist-title="<%= show_full_title %>"
       data-playlist-artist="<%= @show.artist.name %>"
       data-playlist-thumbnail="<%= @show.poster_url %>"
+      data-recording-type="<%= recording.recording_type.name %>"
+      data-recording-taper="<%= taper&.name %>"
+      data-recording-incomplete="<%= recording.is_incomplete ? 'true' : 'false' %>"
       class="hidden"
     >
       <% files = recording
@@ -81,15 +86,13 @@
          end
       %>
 
-      <% files.each_with_index do |file, idx| %>
-        <% track_title = (file.title_override || file.title || file.name).gsub('->', '→').upcase_first %>
-        <%= tag.a class: "track py-1 px-2", href: file.url,
-              data: { action: "playlist#playTrack", track_title: track_title, recording_url: "/#{@show.slug}##{recording.id}" } do %>
-          <small><%= idx + 1 %></small>
-          <span><%= track_title %></span>
-          <small><%= format_track_length(file.length) %></small>
-        <% end %>
-      <% end %>
+      <div class="tracklist">
+        <ol role="list">
+          <% files.each_with_index do |file, idx| %>
+            <%= render "shows/track", file: file, number: idx + 1, recording: recording, show: @show %>
+          <% end %>
+        </ol>
+      </div>
 
       <div class="w-full text-sm text-center my-1">
         <span class="badge badge-xs badge-<%= color %>"><%= recording.recording_type.name %></span>

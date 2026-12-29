@@ -1,17 +1,22 @@
 <% show_full_title = "#{@show.date.strftime("%Y-%m-%d")}#{(@show.title.present? ? '—' + @show.title : '')}" %>
 
-
 <%
   type_order = %w[SBD MTX AUD Mixed]
-  recording_types = @show.recordings
-    .where(is_active: true)
-    .joins(:recording_type)
-    .distinct
-    .pluck("recording_types.name")
+
+  recordings = @show.recordings.where(is_active: true).includes(:recording_type).to_a
+    .each_with_index
+    .sort_by { |recording, i| [type_order.index(recording.recording_type.name) || type_order.length, i] }
+    .map(&:first)
+
+  recording_types = recordings
+    .map { |r| r.recording_type.name }
+    .uniq
     .sort_by { |name| [type_order.index(name) || type_order.length, name] }
     .join(" + ")
 
   page_title = "#{@show.artist.name.gsub(" & the Lizard Wizard", "")}: #{show_full_title}"
+
+  has_rating = @show.average_rating.present? && @show.count_ratings >= 3
 
   meta_description = [
     @show.venue.name,
@@ -19,7 +24,7 @@
     @total_seconds > 0 ? "#{@hours}h #{@minutes}m" : '',
     @songs > 0 ? "#{@songs} song#{'s' unless @songs == 1}" : '',
     recording_types,
-    (@show.average_rating.present? and @show.count_ratings >= 3) ? "★#{format('%.1f', @show.average_rating)} on KGLW.net" : ''
+    has_rating ? "★#{format('%.1f', @show.average_rating)} on KGLW.net" : ''
   ].reject { |s| s.blank? }.join(' · ')
 %>
 
@@ -33,317 +38,417 @@
   <% content_for :meta_image_alt, "Poster for #{@show.artist.name} at #{@show.venue.name} on #{show_full_title}" %>
 <% end %>
 
-<%
-  show_rgb = @show.color.to_s.match(/\A\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\z/)&.captures&.map(&:to_i)
-  show_rgb = nil unless show_rgb&.all? { |c| c <= 255 }
-%>
+<% rgb = show_rgb(@show) %>
 
-<% if show_rgb %>
-  <% content_for :meta_color, format("#%02X%02X%02X", *show_rgb) %>
+<% if rgb %>
+  <% content_for :meta_color, format("#%02X%02X%02X", *rgb) %>
 <% end %>
+
+<% content_for :body_class, "show-page min-h-screen flow-root" %>
+<% content_for :body_style, show_palette_style(rgb) %>
+<% content_for :transparent_navbar, true if rgb %>
+
+<%
+  notables = @show.setlists.flat_map(&:set_songs).select(&:is_jamchart).sort_by(&:position)
+  footnotes = @show.setlists.flat_map(&:set_songs).select { |s| s.footnote.present? }.sort_by(&:position)
+  footnote_groups = footnotes.group_by { |set_song| CGI.unescapeHTML(set_song.footnote).strip }
+  has_about = @show.notes.present? || notables.any? || footnotes.any?
+
+  about_summary = [
+    ('Show notes' if @show.notes.present?),
+    ("#{notables.size} notable performance#{'s' unless notables.size == 1}" if notables.any?),
+    ("#{footnote_groups.size} footnote#{'s' unless footnote_groups.size == 1}" if footnotes.any?)
+  ].compact.join(' · ')
+
+  stats = []
+  stats << ['Length', @hours > 0 ? "#{@hours}h #{@minutes}m" : "#{@minutes}m"] if @total_seconds > 0
+  stats << ['Songs', @songs.to_s] if @songs > 0
+
+  badge_colour = ->(type) do
+    case type
+    when 'SBD' then 'badge-primary'
+    when 'AUD' then 'badge-secondary badge-secondary-contrast'
+    when 'MTX' then 'badge-accent'
+    else 'badge-neutral'
+    end
+  end
+
+  external_icon = '<svg class="size-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg>'.html_safe
+%>
 
 <div
   data-controller="show"
-  class="transition"
   data-slug="<%= @show.slug %>"
-  <% if show_rgb %>
-  style="background-image: linear-gradient(
-    rgba(<%= show_rgb.join(", ") %>, 0.75),
-      transparent 50%,
-      transparent
-    );"
-  <% end %>
-  >
-  <div class="container max-w-6xl mx-auto pt-4 px-5">
-    <div class="lg:flex lg:gap-x-8">
-      <div class="lg:max-w-md">
-        <div class="p-4 bg-white dark:bg-neutral bg-opacity-25 dark:bg-opacity-25 rounded-xl mb-3 lg:mb-0">
-          <div class="block sm:flex lg:block items-center">
-            <% if @show.poster_url.present? %>
-              <img
-                src="<%= @show.poster_url %>"
-                class="mb-6 cursor-pointer mx-auto sm:mx-0 max-h-72 md:max-h-96 lg:max-h-none lg:w-full"
-                />
-              <!--								onclick="show_poster_modal.showModal()"-->
-            <% end %>
+  class="max-w-[1240px] mx-auto px-4 pt-1 pb-10 md:px-7 md:pt-2 md:pb-12 lg:px-10 lg:pt-4 lg:pb-16 grid items-start gap-6 md:gap-7 lg:gap-x-6 lg:gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:grid-rows-[auto_1fr] text-black dark:text-white"
+>
+  <aside aria-label="Show information" class="lg:col-start-1 lg:row-start-1 min-w-0 grid items-start gap-5 md:gap-7 md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-1 lg:gap-4">
+    <% if @show.poster_url.present? %>
+      <img
+        src="<%= @show.poster_url %>"
+        alt="Poster for <%= @show.artist.name %> at <%= CGI.unescapeHTML @show.venue.name %>"
+        class="w-full rounded-[14px] shadow-[0_20px_50px_rgba(0,0,0,0.28)] [aspect-ratio:auto_3/4]"
+      />
+    <% end %>
 
-            <div class="flex flex-col mx-auto">
-              <h2 class="text-3xl font-bold text-center mb-2">
-                <a href="/<%= @show.date.strftime("%B/%-d").downcase %>" class="link link-hover link-primary"><%= @show.date.strftime("%-d %B") %></a>,
-                <a href="/<%= @show.date.strftime("%Y") %>" class="link link-hover link-primary"><%= @show.date.strftime("%Y") %></a>
-              </h2>
+    <div class="min-w-0 flex flex-col gap-6 md:gap-7 lg:gap-4">
+      <div class="bg-base-100 rounded-[14px] p-5 flex flex-col gap-3.5">
+        <div>
+          <p class="text-md font-semibold tracking-[0.08em]"><%= @show.date.strftime("%A") %></p>
+          <h1 class="mt-0.5 text-[36px] md:text-[40px] lg:text-[44px] leading-[1.05] font-extrabold tracking-[-0.02em]">
+            <a href="/<%= @show.date.strftime("%B/%-d").downcase %>" class="text-primary hover:underline"><%= @show.date.strftime("%-d %B") %></a>,
+            <a href="/<%= @show.date.strftime("%Y") %>" class="text-primary hover:underline"><%= @show.date.strftime("%Y") %></a>
+          </h1>
 
-              <% unless @show.title.blank? %>
-                <h3 class="text-2xl font-bold text-center text-black dark:text-white mb-2"><%= @show.title %></h3>
-              <% end %>
-
-              <% if @show.artist.present? && @artists.include?(@show.artist) %>
-                <h3 class="text-2xl font-bold text-center mb-2">
-                  <%= link_to @show.artist.name, @show.artist, class: "link link-hover link-primary" %>
-                </h3>
-              <% end %>
-
-              <a href="/<%= @show.date.strftime("%Y") %>#<%= @show.tour.name.parameterize %>" class="block text-center link link-hover link-primary mb-2"><%= @show.tour.name %></a>
-              <small class="block text-center mb-4">
-                <a href="/venues/<%= @show.venue.country.slug %>/<%= @show.venue.slug %>" class="link link-hover link-primary"><%= CGI.unescapeHTML @show.venue.name %></a> &bull;
-                <%= CGI.unescapeHTML [@show.venue.city, @show.venue.region].reject { |s| s.blank? }.join(', ') %>,
-                <a href="/venues/<%= @show.venue.country.slug %>" class="link link-hover link-primary"><%= @show.venue.country&.name %></a>
-              </small>
-
-              <% if @show.show_tags.any? %>
-                <div class="flex gap-3 justify-center mb-3">
-                  <% @show.show_tags.each do |tag| %>
-                    <a href="/tags/<%= tag.slug %>" class="badge hover:bg-base-200 dark:badge-neutral dark:hover:bg-neutral-700">
-                      <%= tag.name %>
-                    </a>
-                  <% end %>
-                </div>
-              <% end %>
-
-              <button
-                class="hidden btn btn-ghost btn-lg block mx-auto mb-4"
-                data-favourites-target="showFavouriteButton"
-                data-action="favourites#toggleShowFavourite"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                     stroke="currentColor" class="size-6 favourite-icon inline mr-2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>
-                </svg>
-
-                <span class="align-middle text-black dark:text-white"></span>
-              </button>
-            </div>
-          </div>
-
-          <% unless @show.notes.blank? %>
-            <div
-              class="px-3 text-black dark:text-white mb-3 line-clamp-5 prose mx-auto"
-              id="show-notes"
-              data-show-target="showNotes"
-            >
-              <%# .gsub(/(?<!\n)\n(?!\n)/, "\n\n") %>
-              <%= external_links_in_new_tab simple_format(@show.notes) %>
-
-              <%
-                notables = @show.setlists.flat_map(&:set_songs).select(&:is_jamchart).sort_by(&:position)
-                footnotes = @show.setlists.flat_map(&:set_songs).select { |s| s.footnote.present? }.sort_by(&:position)
-              %>
-
-              <% if notables.any? %>
-                <h3 class="text-lg font-bold mt-4 mb-2 text-black dark:text-white">Notable performances</h3>
-
-                <ol>
-                  <% notables.each do |set_song| %>
-                    <li value="<%= set_song.position %>"><%= set_song.song.name %>
-                      <% unless set_song.jamchart_notes.blank? %>&mdash;
-                        <% end %><%= CGI.unescapeHTML set_song.jamchart_notes %></li>
-                  <% end %>
-                </ol>
-              <% end %>
-
-              <% if footnotes.any? %>
-                <h3 class="text-lg font-bold mt-4 mb-2 text-black dark:text-white">Notes</h3>
-
-                <ol>
-                  <% footnotes.each do |set_song| %>
-                    <li value="<%= set_song.position %>"><%= set_song.song.name %>&mdash;<%= CGI.unescapeHTML set_song.footnote %></li>
-                  <% end %>
-                </ol>
-              <% end %>
-            </div>
-
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm block mx-auto mb-3"
-              data-show-target="showNotesMoreButton"
-              data-action="show#toggleNotes"
-            >
-              Read more
-            </button>
+          <% unless @show.title.blank? %>
+            <p class="mt-1.5 text-[21px] md:text-[22px] lg:text-[24px] font-bold leading-tight"><%= @show.title %></p>
           <% end %>
 
-          <% unless @total_seconds == 0 and @songs == 0 and @show.average_rating.nil? %>
-            <strong class="block text-center mb-2 mt-8 text-black dark:text-white">
-              <% if @total_seconds > 0 %><%= @hours %> hour<%= 's' unless @hours == 1 %>, <%= @minutes %>
-                minute<%= 's' unless @minutes == 1 %>
-              <% end %>
-              <% if @total_seconds > 0 and @songs > 0 %> &bull;
-              <% end %>
-              <% if @songs > 0 %><%= @songs %> song<%= 's' unless @songs == 1 %>
-              <% end %>
-              <% if @show.average_rating.present? and @show.count_ratings >= 3 %>
-                <% unless @total_seconds == 0 and @songs == 0 %>&bull;
-                <% end %>
-                rated <%= format('%.1f', @show.average_rating) %><span class="text-warning">&#9733;</span> by
-                <%= @show.count_ratings %> KGLW.net user<%= 's' unless @show.count_ratings == 1 %>
-              <% end %>
-            </strong>
-          <% end %>
-
-          <% if @show.songfishPermalink.present? %>
-            <a href="https://kglw.net/setlists/<%= @show.songfishPermalink %>" target="_blank" class="block text-center link link-primary link-hover">View
-              stats and rate on KGLW.net</a>
+          <% if @show.artist.present? && @artists.include?(@show.artist) %>
+            <p class="mt-1.5 text-[17px] font-semibold">
+              <%= link_to @show.artist.name, @show.artist, class: "text-primary hover:underline" %>
+            </p>
           <% end %>
         </div>
+
+        <div class="flex flex-col gap-0.5">
+          <span>
+            <a href="/venues/<%= @show.venue.country.slug %>/<%= @show.venue.slug %>" class="text-primary font-semibold hover:underline"><%= CGI.unescapeHTML @show.venue.name %></a>
+            &middot;
+            <%= CGI.unescapeHTML [@show.venue.city, @show.venue.region].reject { |s| s.blank? }.join(', ') %>,
+            <a href="/venues/<%= @show.venue.country.slug %>" class="text-primary hover:underline"><%= @show.venue.country&.name %></a>
+          </span>
+          <span>
+            <a href="/<%= @show.date.strftime("%Y") %>#<%= @show.tour.name.parameterize %>" class="text-primary hover:underline"><%= @show.tour.name %></a>
+          </span>
+        </div>
+
+        <% if @show.show_tags.any? %>
+          <div class="flex flex-wrap gap-2">
+            <% @show.show_tags.each do |tag| %>
+              <a href="/tags/<%= tag.slug %>" class="inline-flex items-center min-h-[30px] px-3 rounded-full border border-current text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                <%= tag.name %>
+              </a>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if @show.songfishPermalink.present? %>
+          <a href="https://kglw.net/setlists/<%= @show.songfishPermalink %>" target="_blank" class="self-start inline-flex items-center gap-1.5 min-h-8 text-primary font-semibold hover:underline">
+            View stats and rate on KGLW.net
+            <%= external_icon %>
+          </a>
+        <% end %>
       </div>
 
-      <div class="grow">
-        <div class="flex mb-3">
-          <div class="grow content-center">
-            <% if @show.recordings.where(is_active: true).count == 1 %>
-              <% recording = @show.recordings.where(is_active: true).first %>
-              <% taper = recording.taper&.parent_id.nil? ? recording.taper : recording.taper.parent %>
-              <% taper = nil if taper&.is_anon? %>
-
-              <% color = case recording.recording_type.name
-                         when 'SBD' then 'primary'
-                         when 'AUD' then 'secondary'
-                         when 'MTX' then 'accent'
-                         else 'neutral'
-                         end
-              %>
-              <span class="badge badge-<%= color %> mr-2"><%= recording.recording_type.name %><%= ' by ' + (taper&.name || 'unknown') unless recording.recording_type.name == 'SBD' %></span>
-              <span class="text-black dark:text-white opacity-60">
-                <%= recording.id %>
-              </span>
-              <% if recording.is_incomplete %>
-                <span class="badge badge-error ml-2">Incomplete</span>
-              <% end %>
-            <% else %>
-              <select
-                class="select w-full"
-                data-action="show#selectRecording"
-                data-show-target="recording"
-                <%= @show.recordings.where(is_active: true).count == 1 ? 'disabled' : '' %>
-              >
-                <% @show.recordings.where(is_active: true).each do |recording| %>
-                  <% taper = recording.taper&.parent_id.nil? ? recording.taper : recording.taper.parent %>
-                  <% taper = nil if taper&.is_anon? %>
-                  <option
-                    value="<%= recording.id %>"
-                    data-taper="<%= taper&.name %>"
-                    data-type="<%= recording.recording_type.name %>"
-                    data-incomplete="<%= recording.is_incomplete ? 'true' : 'false' %>"
-                  >
-                    <%= recording.recording_type.name + (recording.recording_type.name == 'SBD' ? '' : ' by ' + (taper&.name || 'unknown'))%>: <%= recording.id %><%= ' (Incomplete)' if recording.is_incomplete %>
-                  </option>
-                <% end %>
-              </select>
+      <% if @previous_show || @next_show %>
+        <nav aria-label="Neighbouring shows" class="grid <%= 'grid-cols-2' if @previous_show && @next_show %> bg-base-100 rounded-[14px] overflow-hidden divide-x divide-black/10 dark:divide-white/10">
+          <% [[@previous_show, 'Previous show'], [@next_show, 'Next show']].each do |neighbour, label| %>
+            <% next_link = label == 'Next show' %>
+            <% if neighbour %>
+              <a href="/<%= neighbour.slug %>" class="show-hover min-w-0 flex flex-col gap-0.5 px-3.5 py-3 <%= 'text-right items-end' if next_link %>">
+                <span class="flex items-center gap-1 text-[13px] show-muted <%= 'flex-row-reverse' if next_link %>">
+                  <svg class="size-3.5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= next_link ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6' %>"></path></svg>
+                  <%= label %>
+                </span>
+                <span class="text-primary font-semibold"><%= neighbour.date.strftime("%-d %b %Y") %></span>
+                <span class="w-full text-sm truncate"><%= neighbour.title.presence || CGI.unescapeHTML(neighbour.venue.name) %></span>
+                <span class="w-full text-[13px] show-muted truncate"><%= CGI.unescapeHTML [neighbour.venue.city, neighbour.venue.country&.name].reject(&:blank?).join(', ') %></span>
+              </a>
             <% end %>
-          </div>
-          <div class="flex items-center pl-6 px-3">
-            <button class="btn btn-primary btn-circle" data-action="show#playFullShow" title="Play full show">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-6">
-                <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+          <% end %>
+        </nav>
+      <% end %>
 
-        <% @show.recordings.where(is_active: true).each do |recording| %>
-          <% taper = recording.taper&.parent_id.nil? ? recording.taper : recording.taper.parent %>
-          <% taper = nil if taper&.is_anon? %>
-
-          <div
-            data-controller="playlist"
-            data-playlist-id="<%= recording.id %>"
-            data-playlist-title="<%= show_full_title %>"
-            data-playlist-artist="<%= @show.artist.name %>"
-            data-playlist-thumbnail="<%= @show.poster_url %>"
-            class="hidden"
-          >
-            <% files = recording
-              .recording_files
-              .matching_format(recording.preferred_format)
-               # .with_all_ancestors_present(recording.id)
-
-               # TODO: remove these recording specific hacks
-
-               if recording.id == 'kglw2025-05-18.KGLWLisbon25N1' or
-                  recording.id == 'kglw2025-05-19.KGLWLisbon25N2' or
-                  recording.id == 'kglw2025-05-23.Spain2025N1'
-                 files = files.where("name GLOB '[0-9][0-9]*'")
-               end
-
-               if recording.id == 'kglw2025-08-02'
-                 files = files.order(name: :asc)
-               end
-            %>
-
-            <% files.each_with_index do |file, idx| %>
-              <% track_title = (file.title_override || file.title || file.name).gsub('->', '→').upcase_first %>
-              <%= tag.a class: "track", href: file.url,
-                    data: { action: "playlist#playTrack", track_title: track_title, recording_url: "/#{@show.slug}##{recording.id}" } do %>
-                <small><%= idx + 1 %></small>
-                <span><%= track_title %></span>
-                <small><%= format_track_length(file.length) %></small>
-              <% end %>
-            <% end %>
-
-            <div class="card bg-white dark:bg-neutral bg-opacity-25 dark:bg-opacity-25 mt-5">
-              <div class="card-body pb-0 pt-5 px-5">
-                <h3 class="card-title mb-2 mx-auto text-black dark:text-white">
-                  <%= recording.is_lma ? 'Live Music Archive' : 'Community Audio' %> Upload Details
-                </h3>
-
-                <dl class="columns-1 md:columns-2 my-3">
-                  <div class="break-inside-avoid-column">
-                    <dt class="text-xs">Identifier</dt>
-                    <dd class="text-black dark:text-white mb-3">
-                      <a target="_blank" class="link link-hover link-primary" href="https://archive.org/details/<%= recording.id %>"><%= recording.id %></a>
-                    </dd>
-                  </div>
-
-                  <% unless taper.nil? %>
-                    <div class="break-inside-avoid-column">
-                      <dt class="text-xs">Taper</dt>
-                      <dd class="text-black dark:text-white mb-3"><%= taper.name %></a></dd>
-                    </div>
-                  <% end %>
-
-                  <%#<dt>Transferer</dt>
-                  <dd> recording.transferer </dd>%>
-
-                  <% unless recording.source.blank? %>
-                    <div class="break-inside-avoid-column">
-                      <dt class="text-xs">Source</dt>
-                      <dd class="text-black dark:text-white mb-3"><%= recording.source %></dd>
-                    </div>
-                  <% end %>
-
-                  <% unless recording.lineage.blank? %>
-                    <div class="break-inside-avoid-column">
-                      <dt class="text-xs">Lineage</dt>
-                      <dd class="text-black dark:text-white mb-3"><%= recording.lineage %></dd>
-                    </div>
-                  <% end %>
-
-                  <div class="break-inside-avoid-column">
-                    <dt class="text-xs">Upload Date</dt>
-                    <dd class="text-black dark:text-white mb-3"><%= recording.uploaded_at.strftime("%Y-%m-%d") %></dd>
-                  </div>
-
-                  <%
-                    torrent_file = recording.recording_files.find { |x| x.format == 'Archive BitTorrent' }
-                    if torrent_file.present?
-                  %>
-                    <div class="break-inside-avoid-column">
-                      <dt class="text-xs">Download</dt>
-                      <dd class="text-black dark:text-white mb-3">
-                        <a href="<%= torrent_file.url %>"
-                           class="link link-hover link-primary"
-                           target="_blank">
-                          Download via BitTorrent
-                        </a>
-                    </div>
-                  <% end %>
-                </dl>
-              </div>
+      <% if stats.any? || has_rating %>
+        <dl aria-label="Show stats" class="grid grid-flow-col auto-cols-fr bg-base-100 rounded-[14px] overflow-hidden divide-x divide-black/10 dark:divide-white/10">
+          <% stats.each do |label, value| %>
+            <div class="px-3.5 py-3">
+              <dt class="text-[13px] show-muted"><%= label %></dt>
+              <dd class="text-xl font-bold"><%= value %></dd>
             </div>
+          <% end %>
+          <% if has_rating %>
+            <div class="px-3.5 py-3">
+              <dt class="text-[13px] show-muted"><%= @show.count_ratings %> ratings</dt>
+              <dd class="text-xl font-bold">
+                <span class="show-star" aria-hidden="true">&#9733;</span>
+                <span class="sr-only">Rated</span>
+                <%= format('%.1f', @show.average_rating) %>
+              </dd>
+            </div>
+          <% end %>
+        </dl>
+      <% end %>
+    </div>
+  </aside>
+
+  <% if has_about %>
+    <section
+      aria-labelledby="about-heading"
+      class="show-about lg:col-start-1 lg:row-start-2 min-w-0 bg-base-100 rounded-[18px] p-5 md:p-6"
+      data-show-target="about"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="about-heading" class="text-[22px] font-extrabold">About this show</h2>
+          <p class="show-about-summary lg:hidden mt-0.5 text-sm show-muted"><%= about_summary %></p>
+        </div>
+        <button
+          type="button"
+          class="lg:hidden flex-none min-h-10 px-4 rounded-full border border-black/10 dark:border-white/10 text-primary text-[15px] font-semibold"
+          aria-expanded="false"
+          aria-controls="about-body"
+          aria-label="Show About this show"
+          data-show-target="aboutToggle"
+          data-action="show#toggleAbout"
+        >Show</button>
+      </div>
+
+      <div id="about-body" class="show-about-body mt-3">
+        <% unless @show.notes.blank? %>
+          <div
+            class="line-clamp-5 prose max-w-none dark:prose-invert text-black dark:text-white"
+            id="show-notes"
+            data-show-target="showNotes"
+          >
+            <%= external_links_in_new_tab simple_format(@show.notes) %>
+          </div>
+
+          <button
+            type="button"
+            class="hidden min-h-11 pb-2.5 text-primary font-semibold"
+            aria-expanded="false"
+            aria-controls="show-notes"
+            data-show-target="showNotesMoreButton"
+            data-action="show#toggleNotes"
+          >Read more</button>
+        <% end %>
+
+        <% if notables.any? || footnotes.any? %>
+          <div class="grid gap-6 mt-4 md:grid-cols-2 lg:grid-cols-1">
+            <% if notables.any? %>
+              <div>
+                <h3 class="mb-2.5 text-[17px] font-extrabold flex items-center gap-1.5">
+                  <svg class="size-4" viewBox="0 0 24 24" style="fill: var(--show-ink)" aria-hidden="true"><path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg>
+                  Notable performances
+                </h3>
+                <ol class="grid gap-3">
+                  <% notables.each do |set_song| %>
+                    <li>
+                      <strong class="font-bold"><%= set_song.position %>. <%= set_song.song.name %></strong>
+                      <% unless set_song.jamchart_notes.blank? %>
+                        <br><span class="show-muted"><%= CGI.unescapeHTML set_song.jamchart_notes %></span>
+                      <% end %>
+                    </li>
+                  <% end %>
+                </ol>
+              </div>
+            <% end %>
+
+            <% if footnotes.any? %>
+              <div>
+                <h3 class="mb-2.5 text-[17px] font-extrabold flex items-center gap-1.5">
+                  <span class="show-ink font-extrabold" aria-hidden="true">&dagger;</span>
+                  Footnotes
+                </h3>
+                <ol class="grid gap-2.5">
+                  <% footnote_groups.each do |footnote, set_songs| %>
+                    <li>
+                      <strong class="font-bold"><%=
+                        set_songs.chunk_while { |a, b| b.position == a.position + 1 }.map do |run|
+                          songs = run.size >= 3 ? [run.first, run.last] : run
+                          songs.map { |set_song| "#{set_song.position}. #{set_song.song.name}" }.join(run.size >= 3 ? ' — ' : ', ')
+                        end.join(', ')
+                      %></strong>
+                      <br><span class="show-muted"><%= footnote %></span>
+                    </li>
+                  <% end %>
+                </ol>
+              </div>
+            <% end %>
           </div>
         <% end %>
       </div>
+    </section>
+  <% end %>
+
+  <div class="lg:col-start-2 lg:row-start-1 lg:row-span-2 min-w-0 flex flex-col gap-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        class="play-show flex-auto grow-[999] lg:flex-none h-[60px] px-7 rounded-full inline-flex items-center justify-center gap-2.5 border-2 [color:var(--show-on-btn)] text-[19px] font-bold shadow-[0_8px_24px_rgba(0,0,0,0.18)] [background-color:var(--show-btn)] [border-color:var(--show-btn-edge)] hover:brightness-110 transition"
+        data-action="show#playFullShow"
+      >
+        <svg class="play-show-idle size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>
+        <svg class="track-state track-playing size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="3" height="16" rx="1"></rect><rect x="10.5" y="4" width="3" height="16" rx="1"></rect><rect x="17" y="4" width="3" height="16" rx="1"></rect></svg>
+        <svg class="track-state track-paused size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+        <svg class="track-state track-buffering size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 4a8 8 0 0 1 8 8"></path></svg>
+        <span class="play-show-idle">Play show</span>
+        <span class="track-state track-playing">Playing</span>
+        <span class="track-state track-paused">Paused</span>
+        <span class="track-state track-buffering">Loading</span>
+      </button>
+
+      <button
+        type="button"
+        class="show-hover hidden grow lg:grow-0 h-[60px] px-[22px] rounded-full inline-flex items-center justify-center gap-2 bg-base-100 font-semibold"
+        data-favourites-target="showFavouriteButton"
+        data-action="favourites#toggleShowFavourite"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+             stroke="currentColor" class="size-6 favourite-icon" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>
+        </svg>
+        <span></span>
+      </button>
     </div>
+
+    <section aria-labelledby="recordings-heading">
+      <div class="flex items-baseline justify-between mb-3">
+        <h2 id="recordings-heading" class="text-[22px] font-extrabold">Recordings</h2>
+        <span class="md:hidden text-[15px] font-semibold show-ink-text"><%= recordings.size %> available</span>
+      </div>
+
+      <div class="flex gap-3 overflow-x-auto snap-x pb-1 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3" data-controller="scroll-fade">
+        <% recordings.each do |recording| %>
+          <%
+            taper = recording.taper&.parent_id.nil? ? recording.taper : recording.taper.parent
+            taper = nil if taper&.is_anon?
+            type = recording.recording_type.name
+            name = (type == 'SBD' ? 'Soundboard' : taper&.name || 'Unknown taper')
+          %>
+          <button
+            type="button"
+            class="recording-card show-hover group flex-none w-[250px] md:w-auto snap-start text-left p-4 rounded-[14px] border-2 border-transparent aria-pressed:[border-color:var(--show-ink)] bg-base-100 flex flex-col gap-1.5 min-h-[132px]"
+            aria-pressed="false"
+            data-show-target="recordingCard"
+            data-action="show#selectRecording"
+            data-recording-id="<%= recording.id %>"
+            data-type="<%= type %>"
+          >
+            <span class="block w-full break-words">
+              <span class="recording-indicator float-right ml-2" aria-hidden="true">
+                <svg class="recording-tick size-[22px]" viewBox="0 0 24 24"><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4"></path></svg>
+                <svg class="track-state track-playing size-3.5" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="3" height="16" rx="1"></rect><rect x="10.5" y="4" width="3" height="16" rx="1"></rect><rect x="17" y="4" width="3" height="16" rx="1"></rect></svg>
+                <svg class="track-state track-paused size-3.5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+                <svg class="track-state track-buffering size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 4a8 8 0 0 1 8 8"></path></svg>
+              </span>
+              <span class="badge <%= badge_colour.(type) %> font-semibold mr-1.5 align-[1px]"><%= type %></span>
+              <span class="font-bold"><%= name %></span>
+            </span>
+            <span class="recording-playing-label">, now playing</span>
+            <% if recording.is_incomplete %>
+              <span class="badge badge-error">Incomplete</span>
+            <% end %>
+            <% unless type == 'SBD' %>
+              <span class="text-sm show-muted line-clamp-3 break-words"><%= recording.source.presence || recording.id %></span>
+            <% end %>
+          </button>
+        <% end %>
+      </div>
+    </section>
+
+    <% recordings.each do |recording| %>
+      <% taper = recording.taper&.parent_id.nil? ? recording.taper : recording.taper.parent %>
+      <% taper = nil if taper&.is_anon? %>
+
+      <div
+        data-controller="playlist"
+        data-playlist-id="<%= recording.id %>"
+        data-playlist-title="<%= show_full_title %>"
+        data-playlist-artist="<%= @show.artist.name %>"
+        data-playlist-thumbnail="<%= @show.poster_url %>"
+        data-recording-type="<%= recording.recording_type.name %>"
+        data-recording-taper="<%= taper&.name %>"
+        data-recording-incomplete="<%= recording.is_incomplete ? 'true' : 'false' %>"
+        class="hidden flex flex-col gap-6"
+      >
+        <% files = recording
+          .recording_files
+          .matching_format(recording.preferred_format)
+           # .with_all_ancestors_present(recording.id)
+
+           # TODO: remove these recording specific hacks
+
+           if recording.id == 'kglw2025-05-18.KGLWLisbon25N1' or
+              recording.id == 'kglw2025-05-19.KGLWLisbon25N2' or
+              recording.id == 'kglw2025-05-23.Spain2025N1'
+             files = files.where("name GLOB '[0-9][0-9]*'")
+           end
+
+           if recording.id == 'kglw2025-08-02'
+             files = files.order(name: :asc)
+           end
+
+           # Two separate lists, side by side on desktop and one after the other below that, so a
+           # long title wrapping in one column doesn't open a gap in the other
+           columns = files.to_a.each_with_index.each_slice([(files.size / 2.0).ceil, 1].max).to_a
+        %>
+
+        <section aria-label="Tracks" class="bg-base-100 rounded-[18px] px-1 py-2.5 md:px-3 md:py-3.5 lg:px-3.5 lg:py-4">
+          <h2 class="px-2.5 pt-1 pb-3 text-[22px] font-extrabold">Tracks</h2>
+
+          <div class="tracklist lg:grid lg:grid-cols-2 lg:gap-x-5 lg:items-start">
+          <% columns.each do |column| %>
+          <ol role="list" start="<%= column.first.last + 1 %>">
+            <% column.each do |file, idx| %>
+              <%= render "shows/track", file: file, number: idx + 1, recording: recording, show: @show %>
+            <% end %>
+          </ol>
+          <% end %>
+          </div>
+        </section>
+
+        <section aria-label="Upload details" class="bg-base-100 rounded-[18px] p-5 md:p-6">
+          <h2 class="text-[22px] font-extrabold">Upload details</h2>
+          <p class="mt-1 mb-4 text-sm show-muted">
+            <%= recording.is_lma ? 'Live Music Archive' : 'Community Audio' %> upload &middot; <%= recording.recording_type.name %>
+          </p>
+
+          <dl class="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-[15px]">
+            <dt class="show-muted">Identifier</dt>
+            <dd class="break-words">
+              <a target="_blank" class="text-primary font-semibold hover:underline [&>svg]:inline-block [&>svg]:align-[-2px] [&>svg]:ml-1.5" href="https://archive.org/details/<%= recording.id %>"><%= safe_join(recording.id.split(/(?<=\.)/), tag.wbr) %><%= external_icon %></a>
+            </dd>
+
+            <% unless taper.nil? %>
+              <dt class="show-muted">Taper</dt>
+              <dd><%= taper.name %></dd>
+            <% end %>
+
+            <% unless recording.source.blank? %>
+              <dt class="show-muted">Source</dt>
+              <dd class="[overflow-wrap:anywhere]"><%= recording.source %></dd>
+            <% end %>
+
+            <% unless recording.lineage.blank? %>
+              <dt class="show-muted">Lineage</dt>
+              <dd class="[overflow-wrap:anywhere]"><%= recording.lineage %></dd>
+            <% end %>
+
+            <dt class="show-muted">Uploaded</dt>
+            <dd><%= recording.uploaded_at.strftime("%Y-%m-%d") %></dd>
+          </dl>
+
+          <% torrent_file = recording.recording_files.find { |x| x.format == 'Archive BitTorrent' } %>
+          <% if torrent_file.present? %>
+            <a href="<%= torrent_file.url %>" target="_blank" class="mt-[18px] inline-flex items-center gap-2 min-h-11 px-4 rounded-full border border-black/10 dark:border-white/10 text-primary font-semibold hover:border-black/25 dark:hover:border-white/25 transition-colors">
+              <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"></path></svg>
+              Download via BitTorrent
+            </a>
+          <% end %>
+
+          <% if recording.notes.present? && recording.recording_type.name != 'SBD' %>
+            <div class="mt-5 pt-5 border-t border-black/10 dark:border-white/10">
+              <h3 class="mb-2.5 text-[17px] font-extrabold">Taper notes</h3>
+              <div class="upload-notes prose max-w-none dark:prose-invert text-black dark:text-white">
+                <%= external_links_in_new_tab(recording.notes.match?(/<[a-z][^>]*>/i) ? sanitize(recording.notes) : simple_format(recording.notes)) %>
+              </div>
+            </div>
+          <% end %>
+        </section>
+      </div>
+    <% end %>
   </div>
 </div>

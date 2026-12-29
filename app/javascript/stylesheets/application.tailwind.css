@@ -33,7 +33,6 @@
     }
 
     #mobilePlayerImage {
-        /* portrait:h-full */
         @apply portrait:h-0 portrait:my-8 portrait:grow portrait:mx-auto
         landscape:mx-8 landscape:grow-0 landscape:my-8
         rounded-xl object-contain;
@@ -46,7 +45,7 @@
         }
     }
 
-    #show-notes a[href] {
+    #show-notes a[href], .upload-notes a[href] {
         @apply link link-hover link-primary;
     }
 
@@ -77,46 +76,13 @@
         scrollbar-gutter: stable;
     }
 
-    /* Tracklists */
-    .track {
-        @apply flex transition p-3 items-center rounded;
-    }
-
-    .track:not(.active) {
-        @apply dark:hover:bg-white/5 hover:bg-black/5;
-    }
-
-    .track.active {
-        @apply bg-primary;
-    }
-
-    .track > :nth-child(2) {
-        @apply grow;
-    }
-
-    .track.active > * {
-        @apply text-white;
-    }
-
-    .track:not(.active) > * {
-        @apply text-black dark:text-white;
-    }
-
-    .track > :first-child {
-        @apply grow-0 shrink-0 w-8;
-    }
-
-    .track > :last-child {
-        @apply grow-0 shrink-0 w-12 text-right;
-    }
-
-    .track:not(.active) > :first-child, .track:not(.active) > :last-child {
-        @apply opacity-60;
-    }
-
     /* Footer */
     footer > :not(:first-child) {
         margin-left: .75rem;
+    }
+
+    body:has([data-player-target="container"]:not(.invisible)) footer {
+        @apply pb-28;
     }
 
     footer > :not(:first-child)::before {
@@ -137,5 +103,245 @@
 
     .leaflet-popup {
         margin-bottom: 60px !important;
+    }
+}
+
+@layer components {
+    .show-page {
+        --show-tint: var(--show-tint-l);
+        --show-ink: var(--show-ink-l);
+        --show-ink-text: var(--show-ink-text-l);
+        --show-deep: var(--show-deep-l);
+        --show-deep-edge: var(--show-deep-edge-l);
+        --show-btn: var(--show-btn-l);
+        --show-btn-edge: var(--show-btn-edge-l);
+        --show-on-btn: var(--show-on-btn-l);
+        --show-on-deep: var(--show-on-deep-l);
+        --show-muted: rgb(75, 85, 99);
+        --show-line: rgba(0, 0, 0, 0.1);
+        --show-hover: rgba(0, 0, 0, 0.05);
+        --show-hover-mix: black;
+        --show-star: rgb(218, 172, 24);
+        background-color: var(--show-tint);
+    }
+
+    @media (prefers-color-scheme: dark) {
+        .show-page {
+            --show-tint: var(--show-tint-d);
+            --show-ink: var(--show-ink-d);
+            --show-ink-text: var(--show-ink-text-d);
+            --show-deep: var(--show-deep-d);
+            --show-deep-edge: var(--show-deep-edge-d);
+            --show-btn: var(--show-btn-d);
+            --show-btn-edge: var(--show-btn-edge-d);
+            --show-on-btn: var(--show-on-btn-d);
+            --show-on-deep: var(--show-on-deep-d);
+            --show-muted: rgb(166, 173, 187);
+            --show-line: rgba(255, 255, 255, 0.12);
+            --show-hover: rgba(255, 255, 255, 0.05);
+            --show-hover-mix: white;
+            --show-star: rgb(250, 204, 21);
+        }
+    }
+
+    .show-muted {
+        color: var(--show-muted);
+    }
+
+    .show-ink {
+        color: var(--show-ink);
+    }
+
+    .show-ink-text {
+        color: var(--show-ink-text);
+    }
+
+    .show-star {
+        color: var(--show-star);
+    }
+
+    .track {
+        @apply grid items-center gap-2.5 text-black dark:text-white;
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        padding: 11px 10px 11px 6px;
+        border: 1px solid transparent;
+        border-bottom-color: var(--show-line);
+    }
+
+    .track, .show-hover {
+        transition: background-color 0.2s ease;
+    }
+
+    .track:not(.active):hover {
+        background-color: var(--show-hover);
+    }
+
+    .show-hover:not([aria-pressed="true"]):hover {
+        background-color: color-mix(in srgb, var(--fallback-b1, oklch(var(--b1))), var(--show-hover-mix) 5%);
+    }
+
+    .track .track-n,
+    .track .track-len {
+        @apply text-sm tabular-nums;
+        color: var(--show-muted);
+    }
+
+    .track .track-n {
+        @apply text-right;
+    }
+
+    .track .track-title {
+        @apply min-w-0 font-medium;
+    }
+
+    :is(.track, .recording-card, .play-show) .track-state {
+        @apply hidden;
+    }
+
+    :is(.track, .recording-card, .play-show) .track-playing rect {
+        transform-box: fill-box;
+        transform-origin: bottom;
+        transform: scaleY(0.6);
+    }
+
+    :is(.track, .recording-card, .play-show) .track-playing rect:nth-child(2) {
+        transform: scaleY(1);
+    }
+
+    :is(.track, .recording-card, .play-show) .track-playing rect:nth-child(3) {
+        transform: scaleY(0.45);
+    }
+
+    html[data-player-state="playing"] :is(.track, .recording-card, .play-show) .track-playing rect {
+        animation: track-bars 0.9s ease-in-out infinite alternate;
+    }
+
+    html[data-player-state="playing"] :is(.track, .recording-card, .play-show) .track-playing rect:nth-child(2) {
+        animation-duration: 0.7s;
+        animation-delay: -0.3s;
+    }
+
+    html[data-player-state="playing"] :is(.track, .recording-card, .play-show) .track-playing rect:nth-child(3) {
+        animation-duration: 1.1s;
+        animation-delay: -0.6s;
+    }
+
+    html[data-player-state="buffering"] :is(.track, .recording-card, .play-show) svg.track-buffering {
+        animation: track-spin 0.8s linear infinite;
+    }
+
+    @keyframes track-bars {
+        from { transform: scaleY(0.25); }
+        to { transform: scaleY(1); }
+    }
+
+    @keyframes track-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .track.active {
+        @apply rounded-[10px];
+        color: var(--show-on-deep);
+        background-color: var(--show-deep);
+        border-color: var(--show-deep-edge);
+    }
+
+    .track.active .track-n {
+        @apply hidden;
+    }
+
+    :is(.track.active, .recording-card.is-playing, .show-page:has(.recording-card.is-playing[aria-pressed="true"]) .play-show) .track-playing,
+    html[data-player-state="paused"] :is(.track.active, .recording-card.is-playing, .show-page:has(.recording-card.is-playing[aria-pressed="true"]) .play-show) .track-paused,
+    html[data-player-state="buffering"] :is(.track.active, .recording-card.is-playing, .show-page:has(.recording-card.is-playing[aria-pressed="true"]) .play-show) .track-buffering {
+        @apply block;
+    }
+
+    html[data-player-state="paused"] :is(.track.active, .recording-card.is-playing, .show-page:has(.recording-card.is-playing[aria-pressed="true"]) .play-show) .track-playing,
+    html[data-player-state="buffering"] :is(.track.active, .recording-card.is-playing, .show-page:has(.recording-card.is-playing[aria-pressed="true"]) .play-show) .track-playing {
+        @apply hidden;
+    }
+
+    .show-page:has(.recording-card.is-playing[aria-pressed="true"]) .play-show .play-show-idle {
+        @apply hidden;
+    }
+
+    .recording-playing-label {
+        @apply hidden;
+    }
+
+    .recording-card.is-playing .recording-playing-label {
+        @apply sr-only;
+    }
+
+    .recording-indicator {
+        @apply hidden size-[22px] rounded-full items-center justify-center;
+        color: var(--show-ink-text);
+        background-color: color-mix(in srgb, var(--show-ink) 20%, var(--fallback-b1, oklch(var(--b1))));
+    }
+
+    .recording-card[aria-pressed="true"] .recording-indicator,
+    .recording-card.is-playing .recording-indicator {
+        @apply flex;
+    }
+
+    .recording-card[aria-pressed="true"] .recording-indicator {
+        color: var(--fallback-b1, oklch(var(--b1)));
+        background-color: var(--show-ink);
+    }
+
+    .recording-card.is-playing .recording-tick {
+        @apply hidden;
+    }
+
+    .track.active .track-title {
+        @apply font-bold;
+    }
+
+    .track.active .track-len {
+        @apply font-semibold;
+        color: var(--show-on-deep);
+    }
+
+    .tracklist ol:last-child li:last-child .track,
+    .tracklist li:has(+ li .track.active) .track,
+    .tracklist ol:has(+ ol li:first-child .track.active) li:last-child .track {
+        border-bottom-color: transparent;
+    }
+
+    @screen lg {
+        .tracklist li:last-child .track {
+            border-bottom-color: transparent;
+        }
+    }
+
+    @media not all and (min-width: theme('screens.lg')) {
+        .show-about:not(.is-open) .show-about-body {
+            display: none;
+        }
+    }
+
+    .show-about.is-open .show-about-summary {
+        display: none;
+    }
+
+    .show-page footer {
+        @apply bg-base-100;
+        color: var(--show-muted);
+    }
+
+    .navbar-fade {
+        transition: background-color 0.3s, box-shadow 0.3s;
+    }
+
+    .navbar-fade.at-top {
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    @media not (prefers-color-scheme: dark) {
+        .badge.badge-secondary-contrast {
+            background-color: rgb(204, 0, 169);
+            border-color: rgb(204, 0, 169);
+        }
     }
 }

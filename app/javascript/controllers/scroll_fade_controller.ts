@@ -1,13 +1,20 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class ScrollFadeController extends Controller<HTMLElement> {
+    declare resizeObserver: ResizeObserver;
+
     connect() {
         this.update();
         this.element.addEventListener("scroll", this.update);
+
+        this.resizeObserver = new ResizeObserver(this.update);
+        this.resizeObserver.observe(this.element);
+        [...this.element.children].forEach(child => this.resizeObserver.observe(child));
     }
 
     disconnect() {
         this.element.removeEventListener("scroll", this.update);
+        this.resizeObserver?.disconnect();
     }
 
     update = () => {

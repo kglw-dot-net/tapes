@@ -1,61 +1,123 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-    static targets = ['recording', 'showNotes', 'showNotesMoreButton']
+    static targets = ['recordingCard', 'showNotes', 'showNotesMoreButton', 'about', 'aboutToggle']
 
-    declare readonly recordingTarget: HTMLSelectElement;
-    declare readonly hasRecordingTarget: boolean;
+    declare readonly recordingCardTargets: HTMLElement[];
 
     declare readonly showNotesTarget: HTMLElement;
     declare readonly hasShowNotesTarget: boolean;
 
     declare readonly showNotesMoreButtonTarget: HTMLElement;
 
+    declare readonly aboutTarget: HTMLElement;
+    declare readonly hasAboutTarget: boolean;
+
+    declare readonly aboutToggleTarget: HTMLElement;
+
+    declare selectedRecordingId: string;
+
     connect() {
-        if (this.hasRecordingTarget)
-            this.recordingTarget.value = this.selectRecordingFromPreferences();
-
-        // TODO: If currently playing, show the currently playing recording + set current track active
-        this.showRecording(
-            this.hasRecordingTarget 
-                ? this.recordingTarget.value 
-                : (this.element.querySelector('[data-controller="playlist"]') as HTMLElement).dataset.playlistId
-        );
-
-        if (this.hasShowNotesTarget) {
-            const showNotesOffsetHeight = this.showNotesTarget.offsetHeight;
-            const showNotesScrollHeight = this.showNotesTarget.scrollHeight;
-
-            const isTruncated = showNotesOffsetHeight < showNotesScrollHeight;
-
-            if (isTruncated)
-                this.showNotesMoreButtonTarget.classList.remove('hidden');
-            else
-                this.showNotesMoreButtonTarget.classList.add('hidden');
+        if (this.playlistElements().length > 0) {
+            this.orderRecordingsByPreference();
+            this.showRecording(this.initialRecording(), false);
         }
+
+        this.updateNotesButton();
+
+        window.addEventListener('player:show-recording', this.showRecordingFromPlayer);
+    }
+
+    disconnect() {
+        window.removeEventListener('player:show-recording', this.showRecordingFromPlayer);
+    }
+
+    showRecordingFromPlayer = (event: CustomEvent<{ id: string }>) => {
+        if (this.hasRecording(event.detail.id))
+            this.showRecording(event.detail.id, true);
+    }
+
+    playlistElements() {
+        return [...this.element.querySelectorAll<HTMLElement>('[data-controller="playlist"]')];
+    }
+
+    hasRecording(id: string | undefined) {
+        return !!id && this.playlistElements().some(playlist => playlist.dataset.playlistId === id);
+    }
+
+    updateNotesButton() {
+        if (!this.hasShowNotesTarget || !this.showNotesTarget.classList.contains('line-clamp-5')) return;
+
+        const isTruncated = this.showNotesTarget.offsetHeight < this.showNotesTarget.scrollHeight;
+
+        this.showNotesMoreButtonTarget.classList.toggle('hidden', !isTruncated);
     }
 
     toggleNotes() {
-        this.showNotesTarget.classList.toggle('line-clamp-5');
+        const expanded = this.showNotesTarget.classList.toggle('line-clamp-5') === false;
 
-        this.showNotesMoreButtonTarget.innerText = this.showNotesTarget.classList.contains('line-clamp-5')
-          ? 'Read more'
-          : 'Read less';
+        this.showNotesMoreButtonTarget.innerText = expanded ? 'Read less' : 'Read more';
+        this.showNotesMoreButtonTarget.setAttribute('aria-expanded', String(expanded));
     }
 
-    selectRecordingFromPreferences() {
+    toggleAbout() {
+        if (!this.hasAboutTarget) return;
+
+        const open = this.aboutTarget.classList.toggle('is-open');
+
+        this.aboutToggleTarget.innerText = open ? 'Hide' : 'Show';
+        this.aboutToggleTarget.setAttribute('aria-expanded', String(open));
+        this.aboutToggleTarget.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} About this show`);
+
+        if (open) this.updateNotesButton();
+    }
+
+    settings() {
         let settings = JSON.parse(localStorage.getItem('settings')) || { };
 
         settings.prefRecTypes = settings.prefRecTypes || ["SBD", "MTX", "AUD", "Mixed"];
         settings.favouriteTapers = settings.favouriteTapers || [];
-        
-        let availableRecordings = [...this.recordingTarget.options]
-            .map((option) =>
+
+        return settings;
+    }
+
+    orderRecordingsByPreference() {
+        if (this.recordingCardTargets.length === 0) return;
+
+        const types: string[] = this.settings().prefRecTypes;
+        const rank = (card: HTMLElement) => {
+            const index = types.indexOf(card.dataset.type);
+            return index === -1 ? types.length : index;
+        };
+
+        const cards = [...this.recordingCardTargets];
+        const sorted = [...cards].sort((a, b) => rank(a) - rank(b));
+        if (sorted.every((card, i) => card === cards[i])) return;
+
+        const row = cards[0].parentElement;
+        sorted.forEach(card => row.appendChild(card));
+    }
+
+    initialRecording() {
+        const fromAddress = decodeURIComponent(window.location.hash.slice(1));
+        if (this.hasRecording(fromAddress)) return fromAddress;
+
+        const playing = document.documentElement.dataset.playingRecording;
+        if (this.hasRecording(playing)) return playing;
+
+        return this.selectRecordingFromPreferences();
+    }
+
+    selectRecordingFromPreferences() {
+        const settings = this.settings();
+
+        let availableRecordings = this.playlistElements()
+            .map((playlist) =>
               ({
-                  id: option.value,
-                  taper: option.dataset.taper,
-                  type: option.dataset.type,
-                  incomplete: option.dataset.incomplete === 'true'
+                  id: playlist.dataset.playlistId,
+                  taper: playlist.dataset.recordingTaper,
+                  type: playlist.dataset.recordingType,
+                  incomplete: playlist.dataset.recordingIncomplete === 'true'
               })
             )
             .sort((a, b) => {
@@ -64,38 +126,56 @@ export default class extends Controller {
 
                 let aRecType = settings.prefRecTypes.indexOf(a.type);
                 let bRecType = settings.prefRecTypes.indexOf(b.type);
-    
+
                 if (aRecType !== bRecType)
                     return Math.sign(aRecType - bRecType);
-    
+
                 let aFav = settings.favouriteTapers.includes(a.taper) ? 0 : 1;
                 let bFav = settings.favouriteTapers.includes(b.taper) ? 0 : 1;
-    
+
                 return Math.sign(aFav - bFav);
             });
 
         return availableRecordings[0].id;
     }
 
-    selectRecording() {
-        this.showRecording(this.recordingTarget.value);
+    selectRecording(event: Event) {
+        const recordingId = (event.currentTarget as HTMLElement).dataset.recordingId;
+
+        this.showRecording(recordingId, true);
+
+        history.replaceState(history.state, '', `#${encodeURIComponent(recordingId)}`);
     }
 
     playFullShow() {
-        if (this.hasRecordingTarget) {
-            const recordingId = this.recordingTarget.value;
-            (this.element.querySelector(`[data-controller="playlist"][data-playlist-id="${recordingId}"] .track`) as HTMLElement).click();
+        const selected = this.recordingCardTargets.find(card => card.dataset.recordingId === this.selectedRecordingId);
+
+        if (selected?.classList.contains('is-playing')) {
+            window.dispatchEvent(new CustomEvent('player:play-pause'));
             return;
         }
 
-        (this.element.querySelector(`[data-controller="playlist"] .track`) as HTMLElement).click();
+        (this.element.querySelector(`[data-controller="playlist"][data-playlist-id="${this.selectedRecordingId}"] .track`) as HTMLElement)?.click();
     }
 
-    showRecording(recordingId) {
-        [...this.element.querySelectorAll('[data-controller="playlist"]')].forEach(playlistElement => {
-            playlistElement.classList.add('hidden');
+    showRecording(recordingId: string, smooth: boolean) {
+        this.selectedRecordingId = recordingId;
+
+        this.recordingCardTargets.forEach(card => {
+            card.setAttribute('aria-pressed', String(card.dataset.recordingId === recordingId));
         });
 
-        this.element.querySelector(`[data-controller="playlist"][data-playlist-id="${recordingId}"]`).classList.remove('hidden');
+        this.scrollCardIntoView(this.recordingCardTargets.find(card => card.dataset.recordingId === recordingId), smooth);
+
+        [...this.element.querySelectorAll('[data-controller="playlist"]')].forEach((playlistElement: HTMLElement) => {
+            playlistElement.classList.toggle('hidden', playlistElement.dataset.playlistId !== recordingId);
+        });
+    }
+
+    scrollCardIntoView(card: HTMLElement | undefined, smooth: boolean) {
+        const row = card?.parentElement;
+        if (!row || row.scrollWidth <= row.clientWidth) return;
+
+        row.scrollTo({ left: card.offsetLeft - row.offsetLeft, behavior: smooth ? 'smooth' : 'instant' });
     }
 }
