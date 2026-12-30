@@ -52,17 +52,20 @@
   notables = @show.setlists.flat_map(&:set_songs).select(&:is_jamchart).sort_by(&:position)
   footnotes = @show.setlists.flat_map(&:set_songs).select { |s| s.footnote.present? }.sort_by(&:position)
   footnote_groups = footnotes.group_by { |set_song| CGI.unescapeHTML(set_song.footnote).strip }
-  has_about = @show.notes.present? || notables.any? || footnotes.any?
-
-  about_summary = [
-    ('Show notes' if @show.notes.present?),
-    ("#{notables.size} notable performance#{'s' unless notables.size == 1}" if notables.any?),
-    ("#{footnote_groups.size} footnote#{'s' unless footnote_groups.size == 1}" if footnotes.any?)
-  ].compact.join(' · ')
 
   stats = []
   stats << ['Length', @hours > 0 ? "#{@hours}h #{@minutes}m" : "#{@minutes}m"] if @total_seconds > 0
   stats << ['Songs', @songs.to_s] if @songs > 0
+
+  has_about = stats.any? || has_rating || @show.show_tags.any? || @show.notes.present? || notables.any? || footnotes.any? || @show.songfishPermalink.present?
+
+  about_summary = [
+    ('Stats' if stats.any? || has_rating),
+    ('Tags' if @show.show_tags.any?),
+    ('Show notes' if @show.notes.present?),
+    ("#{notables.size} notable performance#{'s' unless notables.size == 1}" if notables.any?),
+    ("#{footnote_groups.size} footnote#{'s' unless footnote_groups.size == 1}" if footnotes.any?)
+  ].compact.join(' · ')
 
   badge_colour = ->(type) do
     case type
@@ -79,11 +82,11 @@
 <div
   data-controller="show"
   data-slug="<%= @show.slug %>"
-  class="max-w-[1240px] mx-auto px-4 pt-1 pb-10 md:px-7 md:pt-2 md:pb-12 lg:px-10 lg:pt-4 lg:pb-16 grid items-start gap-6 md:gap-7 lg:gap-x-6 lg:gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:grid-rows-[auto_1fr] text-black dark:text-white"
+  class="max-w-[1240px] mx-auto px-4 pt-1 pb-10 md:px-7 md:pt-2 md:pb-12 lg:px-10 lg:pt-4 lg:pb-16 grid items-start gap-6 md:gap-7 lg:gap-x-6 lg:gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:grid-rows-[auto_auto_1fr] text-black dark:text-white"
 >
   <aside aria-label="Show information" class="lg:col-start-1 lg:row-start-1 min-w-0 grid items-start gap-5 md:gap-7 <%= 'grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] md:grid-cols-[260px_minmax(0,1fr)]' if @show.poster_url.present? %> lg:grid-cols-1 lg:gap-4">
     <% if @show.poster_url.present? %>
-      <div class="self-center lg:self-auto overflow-hidden rounded-[14px] shadow-[0_20px_50px_rgba(0,0,0,0.28)]">
+      <div class="self-center lg:self-auto overflow-hidden rounded-xl shadow-xl">
         <img
           src="<%= @show.poster_url %>"
           alt="Poster for <%= @show.artist.name %> at <%= CGI.unescapeHTML @show.venue.name %>"
@@ -128,69 +131,6 @@
         </span>
       </div>
     </div>
-
-    <% if @show.show_tags.any? || @show.songfishPermalink.present? || @previous_show || @next_show || stats.any? || has_rating %>
-    <div class="min-w-0 bg-base-100 rounded-[14px] overflow-hidden divide-y divide-black/10 dark:divide-white/10 <%= 'col-span-2 lg:col-span-1' if @show.poster_url.present? %>">
-      <% if stats.any? || has_rating %>
-        <dl aria-label="Show stats" class="flex justify-evenly">
-          <% stats.each do |label, value| %>
-            <div class="px-3.5 py-3">
-              <dt class="text-[13px] show-muted"><%= label %></dt>
-              <dd class="text-xl font-bold"><%= value %></dd>
-            </div>
-          <% end %>
-          <% if has_rating %>
-            <div class="px-3.5 py-3">
-              <dt class="text-[13px] show-muted"><%= @show.count_ratings %> ratings</dt>
-              <dd class="text-xl font-bold">
-                <span class="show-star" aria-hidden="true">&#9733;</span>
-                <span class="sr-only">Rated</span>
-                <%= format('%.1f', @show.average_rating) %>
-              </dd>
-            </div>
-          <% end %>
-        </dl>
-      <% end %>
-
-      <% if @show.show_tags.any? %>
-        <div class="p-5 flex flex-wrap gap-2">
-          <% @show.show_tags.each do |tag| %>
-            <a href="/tags/<%= tag.slug %>" class="inline-flex items-center min-h-[30px] px-3 rounded-full border border-current text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-              <%= tag.name %>
-            </a>
-          <% end %>
-        </div>
-      <% end %>
-
-      <% if @previous_show || @next_show %>
-        <nav aria-label="Neighbouring shows" class="grid <%= 'grid-cols-2' if @previous_show && @next_show %> divide-x divide-black/10 dark:divide-white/10">
-          <% [[@previous_show, 'Previous show'], [@next_show, 'Next show']].each do |neighbour, label| %>
-            <% next_link = label == 'Next show' %>
-            <% if neighbour %>
-              <a href="/<%= neighbour.slug %>" class="show-hover min-w-0 flex flex-col gap-0.5 px-3.5 py-3 <%= 'text-right items-end' if next_link %>">
-                <span class="flex items-center gap-1 text-[13px] show-muted <%= 'flex-row-reverse' if next_link %>">
-                  <svg class="size-3.5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= next_link ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6' %>"></path></svg>
-                  <%= label %>
-                </span>
-                <span class="text-primary font-semibold"><%= neighbour.date.strftime("%-d %b %Y") %></span>
-                <span class="w-full text-sm truncate"><%= neighbour.title.presence || CGI.unescapeHTML(neighbour.venue.name) %></span>
-                <span class="w-full text-[13px] show-muted truncate"><%= CGI.unescapeHTML [neighbour.venue.city, neighbour.venue.country&.name].reject(&:blank?).join(', ') %></span>
-              </a>
-            <% end %>
-          <% end %>
-        </nav>
-      <% end %>
-
-      <% if @show.songfishPermalink.present? %>
-        <div class="px-3.5 py-2.5">
-          <a href="https://kglw.net/setlists/<%= @show.songfishPermalink %>" target="_blank" class="inline-flex items-center gap-1.5 min-h-8 text-primary font-semibold hover:underline">
-            View stats and rate on KGLW.net
-            <%= external_icon %>
-          </a>
-        </div>
-      <% end %>
-    </div>
-    <% end %>
   </aside>
 
   <% if has_about %>
@@ -215,7 +155,38 @@
         >Show</button>
       </div>
 
-      <div id="about-body" class="show-about-body mt-3">
+      <div id="about-body" class="show-about-body mt-4">
+        <% if stats.any? || has_rating %>
+          <dl aria-label="Show stats" class="flex justify-evenly text-center mb-4">
+            <% stats.each do |label, value| %>
+              <div class="px-3.5">
+                <dt class="text-[13px] show-muted"><%= label %></dt>
+                <dd class="text-xl font-bold"><%= value %></dd>
+              </div>
+            <% end %>
+            <% if has_rating %>
+              <div class="px-3.5">
+                <dt class="text-[13px] show-muted"><%= @show.count_ratings %> ratings</dt>
+                <dd class="text-xl font-bold">
+                  <span class="show-star" aria-hidden="true">&#9733;</span>
+                  <span class="sr-only">Rated</span>
+                  <%= format('%.1f', @show.average_rating) %>
+                </dd>
+              </div>
+            <% end %>
+          </dl>
+        <% end %>
+
+        <% if @show.show_tags.any? %>
+          <div class="mb-4 flex flex-wrap gap-2">
+            <% @show.show_tags.each do |tag| %>
+              <a href="/tags/<%= tag.slug %>" class="inline-flex items-center min-h-[30px] px-3 rounded-full border border-current text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                <%= tag.name %>
+              </a>
+            <% end %>
+          </div>
+        <% end %>
+
         <% unless @show.notes.blank? %>
           <div
             class="line-clamp-5 prose max-w-none dark:prose-invert text-black dark:text-white"
@@ -235,8 +206,15 @@
           >Read more</button>
         <% end %>
 
+        <% if @show.songfishPermalink.present? %>
+          <a href="https://kglw.net/setlists/<%= @show.songfishPermalink %>" target="_blank" class="mt-1 flex w-fit items-center gap-1.5 min-h-8 text-primary font-semibold hover:underline">
+            View stats and rate on KGLW.net
+            <%= external_icon %>
+          </a>
+        <% end %>
+
         <% if notables.any? || footnotes.any? %>
-          <div class="grid gap-6 mt-4 md:grid-cols-2 lg:grid-cols-1">
+          <div class="grid gap-6 mt-4 <%= 'md:grid-cols-2 lg:grid-cols-1' if notables.any? && footnotes.any? %>">
             <% if notables.any? %>
               <div>
                 <h3 class="mb-2.5 text-[17px] font-extrabold flex items-center gap-1.5">
@@ -283,7 +261,26 @@
     </section>
   <% end %>
 
-  <div class="lg:col-start-2 lg:row-start-1 lg:row-span-2 min-w-0 flex flex-col gap-6">
+  <% if @previous_show || @next_show %>
+  <nav aria-label="Neighbouring shows" class="lg:col-start-1 <%= has_about ? 'lg:row-start-3' : 'lg:row-start-2' %> min-w-0 bg-base-100 rounded-[14px] overflow-hidden grid <%= 'grid-cols-2' if @previous_show && @next_show %> divide-x divide-black/10 dark:divide-white/10">
+    <% [[@previous_show, 'Previous show'], [@next_show, 'Next show']].each do |neighbour, label| %>
+      <% next_link = label == 'Next show' %>
+      <% if neighbour %>
+        <a href="/<%= neighbour.slug %>" class="show-hover min-w-0 flex flex-col gap-0.5 px-3.5 py-3 <%= 'text-right items-end' if next_link %>">
+          <span class="flex items-center gap-1 text-[13px] show-muted <%= 'flex-row-reverse' if next_link %>">
+            <svg class="size-3.5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= next_link ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6' %>"></path></svg>
+            <%= label %>
+          </span>
+          <span class="text-primary font-semibold"><%= neighbour.date.strftime("%-d %b %Y") %></span>
+          <span class="w-full text-sm truncate"><%= neighbour.title.presence || CGI.unescapeHTML(neighbour.venue.name) %></span>
+          <span class="w-full text-[13px] show-muted truncate"><%= CGI.unescapeHTML [neighbour.venue.city, neighbour.venue.country&.name].reject(&:blank?).join(', ') %></span>
+        </a>
+      <% end %>
+    <% end %>
+  </nav>
+  <% end %>
+
+  <div class="lg:col-start-2 lg:row-start-1 lg:row-span-3 min-w-0 flex flex-col gap-6">
     <div class="flex max-sm:flex-nowrap flex-wrap items-center gap-3">
       <button
         type="button"
@@ -315,10 +312,10 @@
       </button>
     </div>
 
-    <section aria-labelledby="recordings-heading">
+    <section aria-labelledby="recordings-heading" class="<%= 'hidden' if recordings.length == 1 %>">
       <div class="flex items-baseline justify-between mb-3">
         <h2 id="recordings-heading" class="text-[22px] font-extrabold">Recordings</h2>
-        <span class="md:hidden text-[15px] font-semibold show-ink-text"><%= recordings.size %> available</span>
+        <span class="md:hidden text-[15px] font-semibold"><%= recordings.size %> available</span>
       </div>
 
       <div class="flex gap-3 overflow-x-auto snap-x pb-1 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3" data-controller="scroll-fade">
@@ -419,7 +416,7 @@
             <%= recording.is_lma ? 'Live Music Archive' : 'Community Audio' %> upload &middot; <%= recording.recording_type.name %>
           </p>
 
-          <dl class="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-[15px]">
+          <dl class="grid grid-cols-[96px_minmax(0,1fr)] md:grid-cols-[96px_minmax(0,1fr)_120px_minmax(0,1fr)] md:[&>dt:nth-of-type(even)]:pl-6 gap-x-3 gap-y-2.5 text-[15px]">
             <dt class="show-muted">Identifier</dt>
             <dd class="break-words">
               <a target="_blank" class="text-primary font-semibold hover:underline [&>svg]:inline-block [&>svg]:align-[-2px] [&>svg]:ml-1.5" href="https://archive.org/details/<%= recording.id %>"><%= safe_join(recording.id.split(/(?<=\.)/), tag.wbr) %><%= external_icon %></a>

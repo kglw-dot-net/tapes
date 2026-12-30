@@ -95,7 +95,7 @@
     }
 
     .player-bar {
-        @apply bg-base-100/[.82] backdrop-blur-xl border-t border-black/10 dark:border-white/[.12];
+        @apply bg-base-100/[.2] backdrop-blur-xl border-t border-black/10 dark:border-white/[.12];
     }
 
     .player-line {
@@ -275,7 +275,7 @@
     }
 
     .show-page {
-        background-color: var(--show-tint);
+        background: linear-gradient(var(--show-tint), transparent);
     }
 
     @media (prefers-color-scheme: dark) {
