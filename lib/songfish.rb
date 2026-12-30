@@ -220,29 +220,37 @@ module Songfish
 
     songfish_set_song_ids = []
 
+    show_ids = Show.pluck(:songfishID, :id).to_h
+    song_ids = Song.pluck(:songfishID, :id).to_h
+    set_types = Hash.new { |h, name| h[name] = SetType.find_or_create_by(name: name) }
+    transitions = Hash.new { |h, id| h[id] = Transition.find_or_create_by(songfishID: id) }
+
     (2010..Time.current.year).each do |year|
       puts "\t\tUpdating setlists for #{year}..."
 
       setlists = getSetlistsForYear(year)
 
+      sets = {}
+      set_songs = SetSong.where(songfishID: setlists.map { |setlist| setlist["uniqueid"] }).index_by(&:songfishID)
+
       setlists.each do |setlist|
         songfish_set_song_ids << setlist["uniqueid"]
 
-        show_id = Show.find_by(songfishID: setlist["show_id"])&.id
-        set = Setlist.find_or_create_by(show_id: show_id, setnumber: setlist["setnumber"])
+        show_id = show_ids[setlist["show_id"].to_i]
+        set = sets[[ show_id, setlist["setnumber"] ]] ||= Setlist.find_or_create_by(show_id: show_id, setnumber: setlist["setnumber"])
 
-        set.set_type = SetType.find_or_create_by(name: setlist["settype"])
+        set.set_type = set_types[setlist["settype"]]
 
         set.save!
 
-        song = Song.find_by(songfishID: setlist["song_id"])
+        song_id = song_ids[setlist["song_id"].to_i]
 
-        next if song.nil?
+        next if song_id.nil?
 
-        set_song = SetSong.find_or_create_by(songfishID: setlist["uniqueid"])
+        set_song = set_songs[setlist["uniqueid"].to_i] || SetSong.find_or_create_by(songfishID: setlist["uniqueid"])
 
         set_song.setlist_id = set.id
-        set_song.song = song
+        set_song.song_id = song_id
         set_song.position = setlist["position"]
         set_song.duration = getDuration(setlist["tracktime"])
         set_song.footnote = setlist["footnote"]
@@ -253,7 +261,7 @@ module Songfish
         set_song.is_recommended = setlist["isrecommended"]
         set_song.is_jam = setlist["isjam"]
 
-        transition = Transition.find_or_create_by(songfishID: setlist["transition_id"])
+        transition = transitions[setlist["transition_id"]]
 
         transition.separator = setlist["transition"]
 
@@ -271,9 +279,10 @@ module Songfish
 
     SetSong.where.not(songfishID: songfish_set_song_ids).destroy_all
 
-    Show.all.each do |show|
-      show.duration = show.setlists.map { |setlist| setlist.set_songs.sum(:duration) }.sum
-      show.save
+    durations = SetSong.joins(:setlist).group("setlists.show_id").sum(:duration)
+
+    Show.find_each do |show|
+      show.update(duration: durations[show.id] || 0)
     end
   end
 
@@ -341,8 +350,8 @@ module Songfish
   def self.updateShows(is_replace_posters = false)
     puts "\tUpdating shows..."
 
-    uploads = getUploads
-    ratings = getRatings
+    poster_uploads = getUploads.select { |u| u["upload_type"] == "poster-art" }.group_by { |u| u["show_id"] }.transform_values(&:first)
+    ratings = getRatings.group_by { |r| r[:show_link] }.transform_values(&:first)
 
     # TODO: Don't hardcode starting year
     (2010..Time.current.year).each do |year|
@@ -402,7 +411,7 @@ module Songfish
 
         # show.notes = setlists[0]["notes"] unless setlists.nil? or setlists.empty?
 
-        poster_upload = uploads.find { |u| u["show_id"] == songfish_show["show_id"].to_s and u["upload_type"] == "poster-art" }
+        poster_upload = poster_uploads[songfish_show["show_id"].to_s]
 
         if poster_upload
           show.poster_url = poster_upload["URL"]
@@ -414,7 +423,7 @@ module Songfish
           end
         end
 
-        rating = ratings.find { |r| r[:show_link] == show.songfishPermalink }
+        rating = ratings[show.songfishPermalink]
 
         if rating.nil?
           doc = scrapeShowPage(show) if doc.nil?
