@@ -66,6 +66,7 @@ class ApiController < ApplicationController
         sets: show.setlists.map do |setlist|
           {
             number: setlist.setnumber,
+            is_encore: setlist.is_encore,
             set_type_id: setlist.set_type_id,
             set_type: setlist.set_type&.name,
             songs: setlist.set_songs.order(:position).map do |set_song|

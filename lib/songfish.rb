@@ -236,22 +236,28 @@ module Songfish
         next
       end
 
+      last_sets = setlists.reject { |setlist| setlist["setnumber"] == "e" }
+                          .group_by { |setlist| setlist["show_id"] }
+                          .transform_values { |rows| rows.map { |setlist| setlist["setnumber"].to_i }.max }
+
       sets = {}
       set_songs = SetSong.where(songfishID: setlists.map { |setlist| setlist["uniqueid"] }).index_by(&:songfishID)
 
       setlists.each do |setlist|
         songfish_set_song_ids << setlist["uniqueid"]
 
+        song_id = song_ids[setlist["song_id"].to_i]
+
+        next if song_id.nil?
+
         show_id = show_ids[setlist["show_id"].to_i]
-        set = sets[[ show_id, setlist["setnumber"] ]] ||= Setlist.find_or_create_by(show_id: show_id, setnumber: setlist["setnumber"])
+        is_encore = setlist["setnumber"] == "e"
+        setnumber = is_encore ? (last_sets[setlist["show_id"]] || 0) + 1 : setlist["setnumber"].to_i
+        set = sets[[ show_id, setnumber, is_encore ]] ||= Setlist.find_or_create_by(show_id: show_id, setnumber: setnumber, is_encore: is_encore)
 
         set.set_type = set_types[setlist["settype"]]
 
         set.save!
-
-        song_id = song_ids[setlist["song_id"].to_i]
-
-        next if song_id.nil?
 
         set_song = set_songs[setlist["uniqueid"].to_i] || SetSong.find_or_create_by(songfishID: setlist["uniqueid"])
 
@@ -288,6 +294,8 @@ module Songfish
     else
       puts "\t\tNot removing old setlist entries, as setlists for #{failed_years.join(", ")} failed to load"
     end
+
+    Setlist.where.missing(:set_songs).delete_all
 
     durations = SetSong.joins(:setlist).group("setlists.show_id").sum(:duration)
 

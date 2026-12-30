@@ -71,6 +71,7 @@ RSpec.describe 'API', type: :request do
                      type: :object,
                      properties: {
                        number: { type: :integer },
+                       is_encore: { type: :boolean },
                        set_type: { type: :string },
                        set_type_id: { type: :integer },
                        songs: {

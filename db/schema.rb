@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_160350) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_114349) do
   create_table "albums", force: :cascade do |t|
     t.string "title"
     t.string "cover_art_url"
@@ -123,6 +123,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_160350) do
     t.integer "set_type_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "is_encore", default: false, null: false
     t.index ["set_type_id"], name: "index_setlists_on_set_type_id"
     t.index ["show_id"], name: "index_setlists_on_show_id"
   end
