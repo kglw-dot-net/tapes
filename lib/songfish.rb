@@ -219,6 +219,7 @@ module Songfish
     puts "\tUpdating setlists..."
 
     songfish_set_song_ids = []
+    failed_years = []
 
     show_ids = Show.pluck(:songfishID, :id).to_h
     song_ids = Song.pluck(:songfishID, :id).to_h
@@ -229,6 +230,11 @@ module Songfish
       puts "\t\tUpdating setlists for #{year}..."
 
       setlists = getSetlistsForYear(year)
+
+      if setlists.nil?
+        failed_years << year
+        next
+      end
 
       sets = {}
       set_songs = SetSong.where(songfishID: setlists.map { |setlist| setlist["uniqueid"] }).index_by(&:songfishID)
@@ -277,7 +283,11 @@ module Songfish
       end
     end
 
-    SetSong.where.not(songfishID: songfish_set_song_ids).destroy_all
+    if failed_years.empty?
+      SetSong.where.not(songfishID: songfish_set_song_ids).destroy_all
+    else
+      puts "\t\tNot removing old setlist entries, as setlists for #{failed_years.join(", ")} failed to load"
+    end
 
     durations = SetSong.joins(:setlist).group("setlists.show_id").sum(:duration)
 
@@ -312,9 +322,9 @@ module Songfish
 
     response = conn.get().body
 
-    if response["error"]
-      puts "\tError getting #{year} setlists: #{response["error_message"]}"
-      return []
+    if !response.is_a?(Hash) || response["error"] || !response["data"].is_a?(Array)
+      puts "\tError getting #{year} setlists: #{response.is_a?(Hash) ? response["error_message"] : "unexpected response"}"
+      return nil
     end
 
     response["data"]
@@ -372,7 +382,7 @@ module Songfish
 
       songfish_shows = response["data"]
 
-      setlists = getSetlistsForYear(year)
+      setlists = getSetlistsForYear(year) || []
 
       songfish_shows.each do |songfish_show|
         show = Show.find_or_create_by(songfishID: songfish_show["show_id"])
