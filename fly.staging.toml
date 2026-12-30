@@ -41,6 +41,7 @@ console_command = '/rails/bin/rails console'
 
 [env]
   PORT = "8080"
+  SOLID_QUEUE_SKIP_RECURRING = "true"
 
 [processes]
   app = "./bin/rails server"
