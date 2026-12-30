@@ -81,86 +81,58 @@
   data-slug="<%= @show.slug %>"
   class="max-w-[1240px] mx-auto px-4 pt-1 pb-10 md:px-7 md:pt-2 md:pb-12 lg:px-10 lg:pt-4 lg:pb-16 grid items-start gap-6 md:gap-7 lg:gap-x-6 lg:gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:grid-rows-[auto_1fr] text-black dark:text-white"
 >
-  <aside aria-label="Show information" class="lg:col-start-1 lg:row-start-1 min-w-0 grid items-start gap-5 md:gap-7 md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-1 lg:gap-4">
+  <aside aria-label="Show information" class="lg:col-start-1 lg:row-start-1 min-w-0 grid items-start gap-5 md:gap-7 <%= 'grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] md:grid-cols-[260px_minmax(0,1fr)]' if @show.poster_url.present? %> lg:grid-cols-1 lg:gap-4">
     <% if @show.poster_url.present? %>
-      <img
-        src="<%= @show.poster_url %>"
-        alt="Poster for <%= @show.artist.name %> at <%= CGI.unescapeHTML @show.venue.name %>"
-        class="w-full rounded-[14px] shadow-[0_20px_50px_rgba(0,0,0,0.28)] [aspect-ratio:auto_3/4]"
-      />
+      <div class="self-center lg:self-auto overflow-hidden rounded-[14px] shadow-[0_20px_50px_rgba(0,0,0,0.28)]">
+        <img
+          src="<%= @show.poster_url %>"
+          alt="Poster for <%= @show.artist.name %> at <%= CGI.unescapeHTML @show.venue.name %>"
+          class="w-full scale-[1.06] [aspect-ratio:auto_3/4]"
+        />
+      </div>
     <% end %>
 
-    <div class="min-w-0 flex flex-col gap-6 md:gap-7 lg:gap-4">
-      <div class="bg-base-100 rounded-[14px] p-5 flex flex-col gap-3.5">
-        <div>
-          <p class="text-md font-semibold tracking-[0.08em]"><%= @show.date.strftime("%A") %></p>
-          <h1 class="mt-0.5 text-[36px] md:text-[40px] lg:text-[44px] leading-[1.05] font-extrabold tracking-[-0.02em]">
-            <a href="/<%= @show.date.strftime("%B/%-d").downcase %>" class="text-primary hover:underline"><%= @show.date.strftime("%-d %B") %></a>,
-            <a href="/<%= @show.date.strftime("%Y") %>" class="text-primary hover:underline"><%= @show.date.strftime("%Y") %></a>
-          </h1>
+    <div class="min-w-0 self-center lg:self-auto flex flex-col gap-3">
+      <div>
+        <p class="text-md font-semibold tracking-[0.08em]"><%= @show.date.strftime("%A") %></p>
+        <h1 class="mt-0.5 text-[28px] sm:text-[36px] md:text-[40px] lg:text-[44px] leading-[1.05] font-extrabold tracking-[-0.02em]">
+          <a href="/<%= @show.date.strftime("%B/%-d").downcase %>" class="show-ink-text hover:underline"><%= @show.date.strftime("%-d %B") %></a>,
+          <a href="/<%= @show.date.strftime("%Y") %>" class="show-ink-text hover:underline"><%= @show.date.strftime("%Y") %></a>
+        </h1>
 
-          <% unless @show.title.blank? %>
-            <p class="mt-1.5 text-[21px] md:text-[22px] lg:text-[24px] font-bold leading-tight"><%= @show.title %></p>
-          <% end %>
-
-          <% if @show.artist.present? && @artists.include?(@show.artist) %>
-            <p class="mt-1.5 text-[17px] font-semibold">
-              <%= link_to @show.artist.name, @show.artist, class: "text-primary hover:underline" %>
-            </p>
-          <% end %>
-        </div>
-
-        <div class="flex flex-col gap-0.5">
-          <span>
-            <a href="/venues/<%= @show.venue.country.slug %>/<%= @show.venue.slug %>" class="text-primary font-semibold hover:underline"><%= CGI.unescapeHTML @show.venue.name %></a>
-            &middot;
-            <%= CGI.unescapeHTML [@show.venue.city, @show.venue.region].reject { |s| s.blank? }.join(', ') %>,
-            <a href="/venues/<%= @show.venue.country.slug %>" class="text-primary hover:underline"><%= @show.venue.country&.name %></a>
-          </span>
-          <span>
-            <a href="/<%= @show.date.strftime("%Y") %>#<%= @show.tour.name.parameterize %>" class="text-primary hover:underline"><%= @show.tour.name %></a>
-          </span>
-        </div>
-
-        <% if @show.show_tags.any? %>
-          <div class="flex flex-wrap gap-2">
-            <% @show.show_tags.each do |tag| %>
-              <a href="/tags/<%= tag.slug %>" class="inline-flex items-center min-h-[30px] px-3 rounded-full border border-current text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                <%= tag.name %>
-              </a>
-            <% end %>
-          </div>
+        <% unless @show.title.blank? %>
+          <p class="mt-1.5 text-[19px] sm:text-[21px] md:text-[22px] lg:text-[24px] font-bold leading-tight"><%= @show.title %></p>
         <% end %>
 
-        <% if @show.songfishPermalink.present? %>
-          <a href="https://kglw.net/setlists/<%= @show.songfishPermalink %>" target="_blank" class="self-start inline-flex items-center gap-1.5 min-h-8 text-primary font-semibold hover:underline">
-            View stats and rate on KGLW.net
-            <%= external_icon %>
-          </a>
+        <% if @show.artist.present? && @artists.include?(@show.artist) %>
+          <p class="mt-1.5 text-[17px] font-semibold">
+            <%= link_to @show.artist.name, @show.artist, class: "show-ink-text hover:underline" %>
+          </p>
         <% end %>
       </div>
 
-      <% if @previous_show || @next_show %>
-        <nav aria-label="Neighbouring shows" class="grid <%= 'grid-cols-2' if @previous_show && @next_show %> bg-base-100 rounded-[14px] overflow-hidden divide-x divide-black/10 dark:divide-white/10">
-          <% [[@previous_show, 'Previous show'], [@next_show, 'Next show']].each do |neighbour, label| %>
-            <% next_link = label == 'Next show' %>
-            <% if neighbour %>
-              <a href="/<%= neighbour.slug %>" class="show-hover min-w-0 flex flex-col gap-0.5 px-3.5 py-3 <%= 'text-right items-end' if next_link %>">
-                <span class="flex items-center gap-1 text-[13px] show-muted <%= 'flex-row-reverse' if next_link %>">
-                  <svg class="size-3.5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= next_link ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6' %>"></path></svg>
-                  <%= label %>
-                </span>
-                <span class="text-primary font-semibold"><%= neighbour.date.strftime("%-d %b %Y") %></span>
-                <span class="w-full text-sm truncate"><%= neighbour.title.presence || CGI.unescapeHTML(neighbour.venue.name) %></span>
-                <span class="w-full text-[13px] show-muted truncate"><%= CGI.unescapeHTML [neighbour.venue.city, neighbour.venue.country&.name].reject(&:blank?).join(', ') %></span>
-              </a>
-            <% end %>
+      <div class="flex flex-col gap-0.5">
+        <span>
+          <a href="/venues/<%= @show.venue.country.slug %>/<%= @show.venue.slug %>" class="show-ink-text font-semibold hover:underline"><%= CGI.unescapeHTML @show.venue.name %></a>
+          &middot;
+          <% region = @show.venue.region&.strip %>
+          <% if region.present? %>
+            <%= CGI.unescapeHTML [@show.venue.city].reject { |s| s.blank? }.map { |s| "#{s}, " }.join %><a href="/venues/<%= @show.venue.country.slug %>#<%= region.parameterize %>" class="show-ink-text hover:underline"><%= CGI.unescapeHTML region %></a>,
+          <% else %>
+            <%= CGI.unescapeHTML [@show.venue.city, @show.venue.region].reject { |s| s.blank? }.join(', ') %>,
           <% end %>
-        </nav>
-      <% end %>
+          <a href="/venues/<%= @show.venue.country.slug %>" class="show-ink-text hover:underline"><%= @show.venue.country&.name %></a>
+        </span>
+        <span>
+          <a href="/<%= @show.date.strftime("%Y") %>#<%= @show.tour.name.parameterize %>" class="show-ink-text hover:underline"><%= @show.tour.name %></a>
+        </span>
+      </div>
+    </div>
 
+    <% if @show.show_tags.any? || @show.songfishPermalink.present? || @previous_show || @next_show || stats.any? || has_rating %>
+    <div class="min-w-0 bg-base-100 rounded-[14px] overflow-hidden divide-y divide-black/10 dark:divide-white/10 <%= 'col-span-2 lg:col-span-1' if @show.poster_url.present? %>">
       <% if stats.any? || has_rating %>
-        <dl aria-label="Show stats" class="grid grid-flow-col auto-cols-fr bg-base-100 rounded-[14px] overflow-hidden divide-x divide-black/10 dark:divide-white/10">
+        <dl aria-label="Show stats" class="flex justify-evenly">
           <% stats.each do |label, value| %>
             <div class="px-3.5 py-3">
               <dt class="text-[13px] show-muted"><%= label %></dt>
@@ -179,7 +151,46 @@
           <% end %>
         </dl>
       <% end %>
+
+      <% if @show.show_tags.any? %>
+        <div class="p-5 flex flex-wrap gap-2">
+          <% @show.show_tags.each do |tag| %>
+            <a href="/tags/<%= tag.slug %>" class="inline-flex items-center min-h-[30px] px-3 rounded-full border border-current text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+              <%= tag.name %>
+            </a>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @previous_show || @next_show %>
+        <nav aria-label="Neighbouring shows" class="grid <%= 'grid-cols-2' if @previous_show && @next_show %> divide-x divide-black/10 dark:divide-white/10">
+          <% [[@previous_show, 'Previous show'], [@next_show, 'Next show']].each do |neighbour, label| %>
+            <% next_link = label == 'Next show' %>
+            <% if neighbour %>
+              <a href="/<%= neighbour.slug %>" class="show-hover min-w-0 flex flex-col gap-0.5 px-3.5 py-3 <%= 'text-right items-end' if next_link %>">
+                <span class="flex items-center gap-1 text-[13px] show-muted <%= 'flex-row-reverse' if next_link %>">
+                  <svg class="size-3.5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= next_link ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6' %>"></path></svg>
+                  <%= label %>
+                </span>
+                <span class="text-primary font-semibold"><%= neighbour.date.strftime("%-d %b %Y") %></span>
+                <span class="w-full text-sm truncate"><%= neighbour.title.presence || CGI.unescapeHTML(neighbour.venue.name) %></span>
+                <span class="w-full text-[13px] show-muted truncate"><%= CGI.unescapeHTML [neighbour.venue.city, neighbour.venue.country&.name].reject(&:blank?).join(', ') %></span>
+              </a>
+            <% end %>
+          <% end %>
+        </nav>
+      <% end %>
+
+      <% if @show.songfishPermalink.present? %>
+        <div class="px-3.5 py-2.5">
+          <a href="https://kglw.net/setlists/<%= @show.songfishPermalink %>" target="_blank" class="inline-flex items-center gap-1.5 min-h-8 text-primary font-semibold hover:underline">
+            View stats and rate on KGLW.net
+            <%= external_icon %>
+          </a>
+        </div>
+      <% end %>
     </div>
+    <% end %>
   </aside>
 
   <% if has_about %>
@@ -273,10 +284,10 @@
   <% end %>
 
   <div class="lg:col-start-2 lg:row-start-1 lg:row-span-2 min-w-0 flex flex-col gap-6">
-    <div class="flex flex-wrap items-center gap-3">
+    <div class="flex max-sm:flex-nowrap flex-wrap items-center gap-3">
       <button
         type="button"
-        class="play-show flex-auto grow-[999] lg:flex-none h-[60px] px-7 rounded-full inline-flex items-center justify-center gap-2.5 border-2 [color:var(--show-on-btn)] text-[19px] font-bold shadow-[0_8px_24px_rgba(0,0,0,0.18)] [background-color:var(--show-btn)] [border-color:var(--show-btn-edge)] hover:brightness-110 transition"
+        class="play-show min-w-0 flex-auto grow-[999] lg:flex-none h-[60px] px-7 rounded-full inline-flex items-center justify-center gap-2.5 border-2 [color:var(--show-on-btn)] text-[19px] font-bold shadow-[0_8px_24px_rgba(0,0,0,0.18)] [background-color:var(--show-btn)] [border-color:var(--show-btn-edge)] hover:brightness-110 transition"
         data-action="show#playFullShow"
       >
         <svg class="play-show-idle size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>
@@ -291,7 +302,7 @@
 
       <button
         type="button"
-        class="show-hover hidden grow lg:grow-0 h-[60px] px-[22px] rounded-full inline-flex items-center justify-center gap-2 bg-base-100 font-semibold"
+        class="show-hover hidden max-sm:flex-none max-sm:w-[60px] max-sm:px-0 grow lg:grow-0 h-[60px] px-[22px] rounded-full inline-flex items-center justify-center gap-2 bg-base-100 font-semibold"
         data-favourites-target="showFavouriteButton"
         data-action="favourites#toggleShowFavourite"
       >
@@ -300,7 +311,7 @@
           <path stroke-linecap="round" stroke-linejoin="round"
                 d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>
         </svg>
-        <span></span>
+        <span class="max-sm:sr-only"></span>
       </button>
     </div>
 
