@@ -359,6 +359,8 @@
         data-playlist-title="<%= show_full_title %>"
         data-playlist-artist="<%= @show.artist.name %>"
         data-playlist-thumbnail="<%= @show.poster_url %>"
+        data-playlist-venue="<%= CGI.unescapeHTML(@show.venue.name) %>"
+        data-playlist-palette="<%= show_palette_style(rgb) %>"
         data-recording-type="<%= recording.recording_type.name %>"
         data-recording-taper="<%= taper&.name %>"
         data-recording-incomplete="<%= recording.is_incomplete ? 'true' : 'false' %>"

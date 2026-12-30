@@ -74,46 +74,154 @@
         @apply max-lg:flex-none max-lg:w-2/5 max-lg:min-w-0 max-lg:snap-start;
     }
 
-    #mobilePlayerImage {
-        @apply portrait:h-0 portrait:my-8 portrait:grow portrait:mx-auto
-        landscape:mx-8 landscape:grow-0 landscape:my-8
-        rounded-xl object-contain;
-    }
-
-    @media (orientation: landscape) {
-        #mobilePlayerImage {
-            height: calc(100% - 3rem - 1rem - 2rem - 2rem);
-            /* Top bar is 3 rem; top bar margin is 1 rem; own margin is 2rem x2 */
-        }
-    }
-
     #show-notes a[href], .upload-notes a[href] {
         @apply link link-hover link-primary;
     }
 
-    /* Bottom player bar */
-    #progress-bar progress {
-        @apply h-1;
+    /* Player */
+    .player {
+        --player-track: rgba(0, 0, 0, 0.14);
+        @apply text-black dark:text-white;
     }
 
-    #progress-bar:hover progress {
-        @apply lg:h-2;
-    }
-
-    #player svg {
-        @apply cursor-pointer;
-        transition-property: color, opacity, transform;
-        transition-duration: 150ms;
-        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-        #player svg:hover {
-            @apply text-black dark:text-white;
+    @media (prefers-color-scheme: dark) {
+        .player {
+            --player-track: rgba(255, 255, 255, 0.2);
         }
     }
 
-    :root:has([data-player-target="mobilePlayer"]:not(.translate-y-full)) {
+    .player-muted {
+        color: var(--show-muted);
+    }
+
+    .player-bar {
+        @apply bg-base-100/[.82] backdrop-blur-xl border-t border-black/10 dark:border-white/[.12];
+    }
+
+    .player-line {
+        @apply absolute inset-x-0 top-0 h-[3px] md:h-1 -translate-y-1/2;
+        background: linear-gradient(to right, var(--show-ink) var(--player-progress, 0%), var(--player-track) var(--player-progress, 0%));
+    }
+
+    .player-thumbnail {
+        @apply shrink-0 rounded-lg object-cover;
+    }
+
+    .player-poster {
+        @apply block max-h-full max-w-full object-contain rounded-xl md:rounded-2xl shadow-[0_30px_70px_rgba(0,0,0,0.35)];
+    }
+
+    :is(.player-thumbnail, .player-poster, .player-backdrop)[src=""] {
+        @apply invisible;
+    }
+
+    .player-fullscreen {
+        @apply bg-base-100;
+    }
+
+    .player-backdrop {
+        @apply absolute -inset-16 w-[calc(100%+8rem)] h-[calc(100%+8rem)] max-w-none object-cover;
+        filter: blur(60px) saturate(1.2);
+    }
+
+    .player-fullscreen::before {
+        content: "";
+        @apply absolute inset-0 z-[1] bg-white/[.62] dark:bg-[rgba(10,12,16,0.62)];
+    }
+
+    .player-fullscreen > .relative {
+        @apply z-[2];
+    }
+
+    .player-link:hover {
+        @apply underline underline-offset-2;
+    }
+
+    .player-button {
+        @apply place-items-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10;
+    }
+
+    .player-play {
+        @apply grid place-items-center shrink-0 rounded-full transition-[filter];
+        background-color: var(--show-btn);
+        color: var(--show-on-btn);
+    }
+
+    .player-play:hover {
+        filter: brightness(1.08);
+    }
+
+    .player-play .player-icon-pause,
+    .player[data-playing="true"] .player-play .player-icon-play,
+    .player-mute .player-icon-muted,
+    .player[data-muted="true"] .player-mute .player-icon-volume {
+        display: none;
+    }
+
+    .player[data-playing="true"] .player-play .player-icon-pause,
+    .player[data-muted="true"] .player-mute .player-icon-muted {
+        display: block;
+    }
+
+    /* While a track loads, the play button shows the same spinning arc as the tracklist */
+    .player-play .player-icon-loading,
+    html[data-player-state="buffering"] .player .player-play :is(.player-icon-play, .player-icon-pause) {
+        display: none;
+    }
+
+    html[data-player-state="buffering"] .player-play .player-icon-loading {
+        display: block;
+        animation: track-spin 0.8s linear infinite;
+    }
+
+    .player[data-favourite=""] .player-favourite {
+        display: none;
+    }
+
+    .player[data-favourite="true"] .player-favourite .favourite-icon {
+        fill: currentColor;
+    }
+
+    .player-range {
+        --range-h: 4px;
+        --thumb: 12px;
+        @apply h-4 cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .player-range-lg {
+        --range-h: 6px;
+        --thumb: 14px;
+        @apply h-5;
+    }
+
+    .player-range::-webkit-slider-runnable-track {
+        height: var(--range-h);
+        border-radius: 999px;
+        background: linear-gradient(to right, var(--show-ink) var(--pct, 0%), var(--player-track) var(--pct, 0%));
+    }
+
+    .player-range::-moz-range-track {
+        height: var(--range-h);
+        border-radius: 999px;
+        background: linear-gradient(to right, var(--show-ink) var(--pct, 0%), var(--player-track) var(--pct, 0%));
+    }
+
+    .player-range::-webkit-slider-thumb {
+        @apply appearance-none rounded-full border-0 shadow-[0_1px_4px_rgba(0,0,0,0.3)];
+        width: var(--thumb);
+        height: var(--thumb);
+        margin-top: calc((var(--range-h) - var(--thumb)) / 2);
+        background-color: var(--show-ink);
+    }
+
+    .player-range::-moz-range-thumb {
+        @apply rounded-full border-0 shadow-[0_1px_4px_rgba(0,0,0,0.3)];
+        width: var(--thumb);
+        height: var(--thumb);
+        background-color: var(--show-ink);
+    }
+
+    :root:has([data-player-target="fullscreenPlayer"]:not(.translate-y-full)) {
         overflow: hidden;
         scrollbar-gutter: stable;
     }
@@ -149,7 +257,7 @@
 }
 
 @layer components {
-    .show-page {
+    .show-page, .player {
         --show-tint: var(--show-tint-l);
         --show-ink: var(--show-ink-l);
         --show-ink-text: var(--show-ink-text-l);
@@ -164,11 +272,14 @@
         --show-hover: rgba(0, 0, 0, 0.05);
         --show-hover-mix: black;
         --show-star: rgb(218, 172, 24);
+    }
+
+    .show-page {
         background-color: var(--show-tint);
     }
 
     @media (prefers-color-scheme: dark) {
-        .show-page {
+        .show-page, .player {
             --show-tint: var(--show-tint-d);
             --show-ink: var(--show-ink-d);
             --show-ink-text: var(--show-ink-text-d);

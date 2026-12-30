@@ -11,6 +11,8 @@ export interface Playlist {
     id: string;
     title: string;
     artist: string;
+    venue: string;
+    palette: string;
 
     thumbnail: string;
 

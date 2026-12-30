@@ -10,6 +10,8 @@ export default class extends Controller<HTMLElement> {
             id: this.element.dataset.playlistId,
             title: this.element.dataset.playlistTitle,
             artist: this.element.dataset.playlistArtist,
+            venue: this.element.dataset.playlistVenue ?? "",
+            palette: this.element.dataset.playlistPalette ?? "",
             thumbnail: this.element.dataset.playlistThumbnail,
             url: window.location.href,
             tracks: [...this.element.querySelectorAll(`[data-action="playlist#playTrack"]`)].map((track: HTMLAnchorElement) => ({

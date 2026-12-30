@@ -5,57 +5,39 @@ import {Playlist, Track} from "../interfaces"
 
 Howler.autoSuspend = false;
 
+const FULLSCREEN_PLAYER_STATE = 'fullscreenPlayerOpen';
+
 export default class PlayerController extends Controller<HTMLElement> {
   static targets = [
-    "container", "currentTime", "duration", "progress", "trackTitle", "trackSubtitle", "isPlaying", "isPlayingMobile",
-    "thumbnail", "mobilePlayer", "mobilePlayerThumbnail", "mobilePlayerBackdrop", "mobilePlayerTrackTitle",
-    "mobilePlayerTrackSubtitle", "mobilePlayerProgress", "mobilePlayerCurrentTime", "mobilePlayerDuration",
-    "mobilePlayerIsPlaying", "favouriteIcon", "mobilePlayerFavouriteIcon", "volumeControl", "isMuted"
+    "container", "fullscreenPlayer", "closeButton", "backdrop", "thumbnail", "trackTitle", "trackSubtitle", "trackCount",
+    "recordingLink", "currentTime", "duration", "progress", "volumeControl", "isPlaying"
   ];
 
   declare readonly containerTarget: HTMLElement;
-  declare readonly currentTimeTarget: HTMLElement;
-  declare readonly durationTarget: HTMLElement;
-  declare readonly progressTarget: HTMLProgressElement;
-  declare readonly trackTitleTarget: HTMLElement;
-  declare readonly trackSubtitleTarget: HTMLElement;
-  declare readonly isPlayingTarget: HTMLInputElement;
-  declare readonly isPlayingMobileTarget: HTMLInputElement;
-  declare readonly thumbnailTarget: HTMLImageElement;
-  declare readonly mobilePlayerTarget: HTMLElement;
-  declare readonly mobilePlayerThumbnailTarget: HTMLImageElement;
-  declare readonly mobilePlayerBackdropTarget: HTMLImageElement;
-  declare readonly mobilePlayerTrackTitleTarget: HTMLElement;
-  declare readonly mobilePlayerTrackSubtitleTarget: HTMLElement;
-  declare readonly mobilePlayerProgressTarget: HTMLProgressElement;
-  declare readonly mobilePlayerCurrentTimeTarget: HTMLElement;
-  declare readonly mobilePlayerDurationTarget: HTMLElement;
-  declare readonly mobilePlayerIsPlayingTarget: HTMLInputElement;
-  declare readonly favouriteIconTarget: HTMLElement;
-  declare readonly mobilePlayerFavouriteIconTarget: HTMLElement;
-  declare readonly volumeControlTarget: HTMLInputElement;
-  declare readonly isMutedTarget: HTMLInputElement
+  declare readonly fullscreenPlayerTarget: HTMLElement;
+  declare readonly closeButtonTarget: HTMLButtonElement;
+  declare readonly backdropTarget: HTMLImageElement;
+  declare readonly thumbnailTargets: HTMLImageElement[];
+  declare readonly trackTitleTargets: HTMLElement[];
+  declare readonly trackSubtitleTargets: HTMLElement[];
+  declare readonly trackCountTargets: HTMLElement[];
+  declare readonly recordingLinkTargets: HTMLAnchorElement[];
+  declare readonly currentTimeTargets: HTMLElement[];
+  declare readonly durationTargets: HTMLElement[];
+  declare readonly progressTargets: (HTMLProgressElement | HTMLInputElement)[];
+  declare readonly volumeControlTargets: HTMLInputElement[];
+  declare readonly isPlayingTargets: HTMLInputElement[];
 
   declare readonly hasContainerTarget: boolean;
-  declare readonly hasDurationTarget: boolean;
-  declare readonly hasTrackTitleTarget: boolean;
-  declare readonly hasTrackSubtitleTarget: boolean;
-  declare readonly hasIsPlayingMobileTarget: boolean;
-  declare readonly hasThumbnailTarget: boolean;
-  declare readonly hasFavouriteIconTarget: boolean;
-  declare readonly hasVolumeControlTarget: boolean;
-  declare readonly hasIsMutedTarget: boolean;
+  declare readonly hasFullscreenPlayerTarget: boolean;
+  declare readonly hasCloseButtonTarget: boolean;
+  declare readonly hasBackdropTarget: boolean;
 
-  declare readonly hasMobilePlayerTarget: boolean;
-  declare readonly hasMobilePlayerFavouriteIconTarget: boolean;
-  declare readonly hasMobilePlayerIsPlayingTarget: boolean;
-  declare readonly hasMobilePlayerCurrentTimeTarget: boolean;
-  declare readonly hasMobilePlayerDurationTarget: boolean;
-  declare readonly hasMobilePlayerProgressTarget: boolean;
-  declare readonly hasMobilePlayerTrackTitleTarget: boolean;
-  declare readonly hasMobilePlayerTrackSubtitleTarget: boolean;
-  declare readonly hasMobilePlayerThumbnailTarget: boolean;
-  declare readonly hasMobilePlayerBackdropTarget: boolean;
+  isPlaying = false;
+  isMuted = false;
+  isScrubbing = false;
+  fullscreenPlayerOpener: HTMLElement | null = null;
+  fullscreenPlayerUrl: string | null = null;
 
   mobileBreakpointPx: number;
   iOS: boolean;
@@ -70,21 +52,86 @@ export default class PlayerController extends Controller<HTMLElement> {
   defaultSeekOffsetSeconds = 10;
 
   // Events
-  showMobilePlayerUIIfMobile() {
-    // If screen width is wider than mobileBreakpointPx, don't show mobile player UI
-    if (window.innerWidth > this.mobileBreakpointPx) return;
-
-    this.showMobilePlayerUI();
+  isDesktop() {
+    return window.matchMedia(`(min-width: ${this.mobileBreakpointPx}px)`).matches;
   }
 
-  showMobilePlayerUI() {
-    if (!this.hasMobilePlayerTarget) return;
-    this.mobilePlayerTarget.classList.remove('translate-y-full');
+  showFullscreenPlayerIfMobile(event: Event) {
+    if (this.isDesktop()) return;
+    if ((event.target as HTMLElement).closest('button, input')) return;
+
+    this.showFullscreenPlayer();
   }
 
-  hideMobilePlayerUI() {
-    if (!this.hasMobilePlayerTarget) return;
-    this.mobilePlayerTarget.classList.add('translate-y-full');
+  showFullscreenPlayer() {
+    if (!this.hasFullscreenPlayerTarget) return;
+
+    if (!this.fullscreenPlayerTarget.classList.contains('translate-y-full')) return;
+
+    this.fullscreenPlayerOpener = document.activeElement as HTMLElement | null;
+    this.fullscreenPlayerUrl = window.location.href;
+
+    this.fullscreenPlayerTarget.inert = false;
+    this.fullscreenPlayerTarget.classList.remove('translate-y-full');
+
+    // Add a history entry, so that the back button closes the fullscreen player
+    if (!history.state?.[FULLSCREEN_PLAYER_STATE])
+      history.pushState({ ...history.state, [FULLSCREEN_PLAYER_STATE]: true }, '');
+
+    if (this.hasCloseButtonTarget)
+      this.closeButtonTarget.focus({ preventScroll: true });
+  }
+
+  hideFullscreenPlayer() {
+    // Going back closes the fullscreen player, in onPopState
+    if (history.state?.[FULLSCREEN_PLAYER_STATE])
+      history.back();
+    else
+      this.closeFullscreenPlayer();
+  }
+
+  isFullscreenPlayerOpen() {
+    return this.hasFullscreenPlayerTarget && !this.fullscreenPlayerTarget.classList.contains('translate-y-full');
+  }
+
+  // Runs before Turbo's own popstate listener, which would otherwise restore the last page
+  onPopState(event: PopStateEvent) {
+    if (!this.hasFullscreenPlayerTarget) return;
+
+    const isFullscreenPlayerEntry = !!event.state?.[FULLSCREEN_PLAYER_STATE];
+
+    if (isFullscreenPlayerEntry && !this.isFullscreenPlayerOpen()) {
+      event.stopImmediatePropagation();
+
+      if (this.playlist) {
+        this.showFullscreenPlayer();
+      }
+      else {
+        const { [FULLSCREEN_PLAYER_STATE]: _, ...state } = history.state;
+        history.replaceState(state, '');
+      }
+
+      return;
+    }
+
+    if (!isFullscreenPlayerEntry && this.isFullscreenPlayerOpen()) {
+      this.closeFullscreenPlayer();
+
+      if (window.location.href === this.fullscreenPlayerUrl)
+        event.stopImmediatePropagation();
+    }
+  }
+
+  closeFullscreenPlayer() {
+    if (!this.hasFullscreenPlayerTarget) return;
+
+    const hadFocus = this.fullscreenPlayerTarget.contains(document.activeElement);
+
+    this.fullscreenPlayerTarget.classList.add('translate-y-full');
+    this.fullscreenPlayerTarget.inert = true;
+
+    if (hadFocus && this.fullscreenPlayerOpener?.isConnected) this.fullscreenPlayerOpener.focus({ preventScroll: true });
+    this.fullscreenPlayerOpener = null;
   }
 
   playPlaylist({detail: {playlist, trackIdx}}: { detail: { playlist: Playlist; trackIdx: number } }) {
@@ -101,8 +148,9 @@ export default class PlayerController extends Controller<HTMLElement> {
         this.containerTarget.classList.remove('opacity-0');
       }
 
-      this.setTrackSubtitle(playlist.title);
+      this.setTrackSubtitle([playlist.title, playlist.venue].filter(Boolean).join(' · '));
       this.setImageUrl(playlist.thumbnail);
+      this.setPalette(playlist.palette);
 
       this.updateFavouriteIcon();
     }
@@ -129,6 +177,30 @@ export default class PlayerController extends Controller<HTMLElement> {
     this.updateTrackPosition();
   }
 
+  scrub(event: InputEvent) {
+    if (this.playlist === null || this.currentTrackIdx === null) return;
+
+    const range = event.currentTarget as HTMLInputElement;
+    const duration = this.playlist.tracks[this.currentTrackIdx].duration;
+
+    this.isScrubbing = true;
+    this.setProgressBar(parseInt(range.value) / 10);
+
+    if (duration)
+      this.setCurrentTime(this.getFormattedTime(duration * parseInt(range.value) / 1000));
+  }
+
+  scrubEnd(event: Event) {
+    this.isScrubbing = false;
+
+    if (this.playlist === null || this.currentTrackIdx === null) return;
+
+    const range = event.currentTarget as HTMLInputElement;
+    const track = this.playlist.tracks[this.currentTrackIdx];
+
+    this.seekToTime((track.duration ?? track.howl?.duration() ?? 0) * parseInt(range.value) / 1000);
+  }
+
   playPause() {
     if (this.playlist === null || this.currentTrackIdx === null) {
       if (!this.isEmbedPlayer)
@@ -140,7 +212,7 @@ export default class PlayerController extends Controller<HTMLElement> {
       return;
     }
 
-    const isPlaying = !this.isPlayingTarget.checked;
+    const isPlaying = !this.isPlaying;
 
     this.setIsPlayingDisplay(isPlaying);
 
@@ -169,11 +241,18 @@ export default class PlayerController extends Controller<HTMLElement> {
     this.playTrack(this.currentTrackIdx - 1);
   }
 
-  goToCurrentTrackRecording() {
+  goToCurrentTrackRecording(event?: Event) {
+    event?.preventDefault();
+
     if (this.currentTrackIdx === null) return;
 
+    if (event && !this.isDesktop() && this.hasContainerTarget && this.containerTarget.contains(event.currentTarget as Node)) return;
+
+    const replaceHistory = !!history.state?.[FULLSCREEN_PLAYER_STATE];
+    this.closeFullscreenPlayer();
+
     window.dispatchEvent(new CustomEvent('player:show-recording', { detail: { id: this.playlist.id } }));
-    window.Turbo.visit(this.playlist.tracks[this.currentTrackIdx].recordingUrl);
+    window.Turbo.visit(this.playlist.tracks[this.currentTrackIdx].recordingUrl, replaceHistory ? { action: 'replace' } : {});
   }
 
   changeVolume(event: InputEvent) {
@@ -182,8 +261,10 @@ export default class PlayerController extends Controller<HTMLElement> {
   }
 
   setVolume(value: number) {
-    if (this.hasVolumeControlTarget)
-      this.volumeControlTarget.value = (value * 100).toString();
+    this.volumeControlTargets.forEach(range => {
+      range.value = (value * 100).toString();
+      range.style.setProperty('--pct', `${value * 100}%`);
+    });
 
     Howler.volume(value);
   }
@@ -194,21 +275,22 @@ export default class PlayerController extends Controller<HTMLElement> {
   }
 
   toggleMuted() {
-    const isMuted = this.hasIsMutedTarget && !this.isMutedTarget.checked;
-    this.setIsMuted(isMuted);
+    this.setIsMuted(!this.isMuted);
   }
 
   setIsMuted(isMuted: boolean) {
-    if (this.hasIsMutedTarget)
-      this.isMutedTarget.checked = isMuted;
+    this.isMuted = isMuted;
+    this.element.dataset.muted = isMuted.toString();
+
+    this.element.querySelectorAll<HTMLButtonElement>('.player-mute').forEach(button => {
+      button.setAttribute('aria-pressed', isMuted.toString());
+    });
 
     Howler.mute(isMuted);
 
-    if (this.hasVolumeControlTarget) {
-      this.volumeControlTarget.disabled = isMuted;
-      this.volumeControlTarget.classList.toggle('cursor-not-allowed', isMuted);
-      this.volumeControlTarget.classList.toggle('opacity-50', isMuted);
-    }
+    this.volumeControlTargets.forEach(range => {
+      range.disabled = isMuted;
+    });
   }
 
   // Internal
@@ -216,8 +298,15 @@ export default class PlayerController extends Controller<HTMLElement> {
   // Called on initial page load only
   initialize() {
     this.mobileBreakpointPx = 1024;
+    this.setIsMuted(false);
 
     window.addEventListener('player:play-pause', () => this.playPause());
+    window.addEventListener('popstate', this.onPopState.bind(this), { capture: true });
+
+    if (history.state?.[FULLSCREEN_PLAYER_STATE]) {
+      const { [FULLSCREEN_PLAYER_STATE]: _, ...state } = history.state;
+      history.replaceState(state, '');
+    }
 
     this.iOS = [
         'iPad Simulator',
@@ -280,6 +369,8 @@ export default class PlayerController extends Controller<HTMLElement> {
     this.setDuration("0:00");
 
     this.setTrackTitle("");
+    this.setTrackCount(null);
+    this.setRecordingUrl("");
 
     if (this.playlist && this.currentTrackIdx !== null) {
       const currentTrack = this.playlist.tracks[this.currentTrackIdx].howl;
@@ -323,106 +414,74 @@ export default class PlayerController extends Controller<HTMLElement> {
   }
 
   setFavouriteIcon(isFavourite: boolean | null) {
-    switch (isFavourite) {
-      case true: {
-        if (this.hasFavouriteIconTarget) {
-          this.favouriteIconTarget.classList.add('active');
-          this.favouriteIconTarget.classList.remove('hidden');
-        }
+    this.element.dataset.favourite = isFavourite === null ? '' : isFavourite.toString();
 
-        if (this.hasMobilePlayerFavouriteIconTarget) {
-          this.mobilePlayerFavouriteIconTarget.classList.add('active');
-          this.mobilePlayerFavouriteIconTarget.classList.remove('hidden');
-        }
-
-        break;
-      }
-
-      case false: {
-        if (this.hasFavouriteIconTarget) {
-          this.favouriteIconTarget.classList.remove('active');
-          this.favouriteIconTarget.classList.remove('hidden');
-        }
-
-        if (this.hasMobilePlayerFavouriteIconTarget) {
-          this.mobilePlayerFavouriteIconTarget.classList.remove('active');
-          this.mobilePlayerFavouriteIconTarget.classList.remove('hidden');
-        }
-
-        break;
-      }
-
-      case null: {
-        if (this.hasFavouriteIconTarget)
-          this.favouriteIconTarget.classList.add('hidden');
-
-        if (this.hasMobilePlayerFavouriteIconTarget)
-          this.mobilePlayerFavouriteIconTarget.classList.add('hidden');
-
-        break;
-      }
-    }
+    this.element.querySelectorAll<HTMLButtonElement>('.player-favourite').forEach(button => {
+      button.setAttribute('aria-pressed', (isFavourite === true).toString());
+      button.setAttribute('aria-label', isFavourite ? 'Remove from favourites' : 'Add to favourites');
+    });
   }
 
   setIsPlayingDisplay(isPlaying: boolean) {
-    this.isPlayingTarget.checked = isPlaying;
+    this.isPlaying = isPlaying;
+    this.element.dataset.playing = isPlaying.toString();
 
-    if (this.hasIsPlayingMobileTarget)
-      this.isPlayingMobileTarget.checked = isPlaying;
+    this.isPlayingTargets.forEach(checkbox => checkbox.checked = isPlaying);
 
-    if (this.hasMobilePlayerIsPlayingTarget)
-      this.mobilePlayerIsPlayingTarget.checked = isPlaying
+    this.element.querySelectorAll<HTMLButtonElement>('.player-play').forEach(button => {
+      button.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
+    });
   }
 
   setCurrentTime(time: string) {
-    this.currentTimeTarget.textContent = time;
-
-    if (this.hasMobilePlayerCurrentTimeTarget)
-      this.mobilePlayerCurrentTimeTarget.textContent = time;
+    this.currentTimeTargets.forEach(element => element.textContent = time);
   }
 
   setDuration(time: string) {
-    if (this.hasDurationTarget)
-      this.durationTarget.textContent = time;
-
-    if (this.hasMobilePlayerDurationTarget)
-      this.mobilePlayerDurationTarget.textContent = time;
+    this.durationTargets.forEach(element => element.textContent = time);
   }
 
   setProgressBar(value: number | null = null) {
-    if (value === null) {
-      this.progressTarget.removeAttribute("value");
-      this.progressTarget.classList.remove('progress-primary');
+    this.element.style.setProperty('--player-progress', `${value ?? 0}%`);
 
-      if (this.hasMobilePlayerProgressTarget) {
-        this.mobilePlayerProgressTarget.removeAttribute("value");
-        this.mobilePlayerProgressTarget.classList.remove('progress-primary');
+    this.progressTargets.forEach(progress => {
+      if (progress instanceof HTMLInputElement) {
+        progress.value = Math.round((value ?? 0) * 10).toString();
+        progress.style.setProperty('--pct', `${value ?? 0}%`);
+      } else if (value === null) {
+        progress.removeAttribute("value");
+        progress.classList.remove('progress-primary');
+      } else {
+        progress.setAttribute("value", value.toString());
+        progress.classList.add('progress-primary');
       }
-    } else {
-      this.progressTarget.setAttribute("value", value.toString());
-      this.progressTarget.classList.add('progress-primary');
-
-      if (this.hasMobilePlayerProgressTarget) {
-        this.mobilePlayerProgressTarget.setAttribute("value", value.toString());
-        this.mobilePlayerProgressTarget.classList.add('progress-primary');
-      }
-    }
+    });
   }
 
   setTrackTitle(title: string) {
-    if (this.hasTrackTitleTarget)
-      this.trackTitleTarget.textContent = title;
-
-    if (this.hasMobilePlayerTrackTitleTarget)
-      this.mobilePlayerTrackTitleTarget.textContent = title;
+    this.trackTitleTargets.forEach(element => element.textContent = title);
   }
 
   setTrackSubtitle(subtitle: string) {
-    if (this.hasTrackSubtitleTarget)
-      this.trackSubtitleTarget.textContent = subtitle;
+    this.trackSubtitleTargets.forEach(element => element.textContent = subtitle);
+  }
 
-    if (this.hasMobilePlayerTrackSubtitleTarget)
-      this.mobilePlayerTrackSubtitleTarget.textContent = subtitle;
+  setTrackCount(index: number | null) {
+    const text = index === null || !this.playlist ? '' : `Track ${index + 1} of ${this.playlist.tracks.length}`;
+    this.trackCountTargets.forEach(element => element.textContent = text);
+  }
+
+  setRecordingUrl(url: string) {
+    this.recordingLinkTargets.forEach(link => link.href = url || '#');
+  }
+
+  setPalette(palette: string) {
+    [...this.element.style].filter(name => name.startsWith('--show-')).forEach(name => this.element.style.removeProperty(name));
+
+    palette.split(';').forEach(declaration => {
+      const [name, ...value] = declaration.split(':');
+      if (name?.trim().startsWith('--show-')) this.element.style.setProperty(name.trim(), value.join(':').trim());
+    });
   }
 
   resetAll() {
@@ -444,6 +503,8 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     this.setTrackSubtitle("");
     this.setImageUrl("");
+    this.setPalette("");
+    this.hideFullscreenPlayer();
 
     this.setFavouriteIcon(null);
 
@@ -458,14 +519,10 @@ export default class PlayerController extends Controller<HTMLElement> {
   }
 
   setImageUrl(url: string) {
-    if (this.hasThumbnailTarget)
-      this.thumbnailTarget.src = url;
+    this.thumbnailTargets.forEach(image => image.src = url);
 
-    if (this.hasMobilePlayerThumbnailTarget)
-      this.mobilePlayerThumbnailTarget.src = url;
-
-    if (this.hasMobilePlayerBackdropTarget)
-      this.mobilePlayerBackdropTarget.src = url;//.style.backgroundImage = `url(${url})`;
+    if (this.hasBackdropTarget)
+      this.backdropTarget.src = url;
   }
 
   seekToTime(seconds: number) {
@@ -509,11 +566,10 @@ export default class PlayerController extends Controller<HTMLElement> {
 
     if (currentTime > duration) currentTime = duration;
 
-    this.setCurrentTime(this.getFormattedTime(currentTime));
-
-    const percentPlayed = currentTime / this.playlist.tracks[this.currentTrackIdx].duration;
-
-    this.setProgressBar(percentPlayed * 100);
+    if (!this.isScrubbing) {
+      this.setCurrentTime(this.getFormattedTime(currentTime));
+      this.setProgressBar(currentTime / duration * 100);
+    }
 
     if (navigator.mediaSession)
       navigator.mediaSession.setPositionState({
@@ -644,6 +700,8 @@ export default class PlayerController extends Controller<HTMLElement> {
 
   setTrackActive(track: Track) {
     this.setTrackTitle(track.title);
+    this.setTrackCount(this.playlist.tracks.indexOf(track));
+    this.setRecordingUrl(track.recordingUrl);
     this.markPlayingRecording();
 
     document.querySelectorAll('.track.active').forEach(trackElement => {
