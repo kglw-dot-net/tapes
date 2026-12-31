@@ -1,56 +1,71 @@
 <% content_for :meta_title, "#{@year} on Gizz Tapes" %>
 
-<div class="container mx-auto mt-8 px-5">
-  <div class="flex mb-8">
-    <div class="bg-base-200 rounded-box w-full mx-4 md:mx-8 lg:w-auto lg:mx-auto">
-      <ul class="menu menu-horizontal justify-center">
-        <% @years.sort.each do |year| %>
-          <li>
-            <a href="/<%= year %>" class="<%= 'bg-primary hover:bg-primary text-white dark:text-black' if year == @year %>"><%= year %></a>
-          </li>
-        <% end %>
-      </ul>
+<%
+  shows_by_tour = @shows.group_by(&:tour_id).transform_values { |shows| shows.sort_by(&:date) }
+
+  tours = @tours.map do |tour|
+    shows = shows_by_tour.fetch(tour.id, [])
+    {
+      id: tour.name.parameterize,
+      name: tour.short_name,
+      range: format_short_date_range(shows.first.date, shows.last.date),
+      count: shows.length,
+      poster: shows.first.poster_url,
+      shows: shows
+    }
+  end
+
+  year_tiles = @all_years.map do |y|
+    {
+      label: y[:year],
+      sub: pluralize(y[:show_count], "show"), poster: y[:poster_url], href: "/#{y[:year]}",
+      current: y[:year].to_s == @year
+    }
+  end
+%>
+
+<div class="listing">
+  <aside class="listing-rail">
+    <%= render "listings/crumbs", items: [["Years", "/years"]] %>
+
+    <div class="lg:hidden">
+      <%= render "listings/poster_tiles", items: year_tiles, layout: :strip %>
     </div>
-  </div>
 
-  <h2 class="text-3xl font-bold mb-3 text-center text-black dark:text-white">
-    Year of <%= @year %>
-  </h2>
+    <h1 class="listing-title"><%= @year %></h1>
 
-  <h3 class="text-2xl font-bold mb-8 text-center">
-    <%= @shows.length %> show<%= 's' unless @shows.length == 1 %> &mdash;
-    <a class="text-primary" href="/<%= @year %>/random">pick one at random!</a>
-  </h3>
+    <%= render "listings/stats", stats: [
+      ["Shows", @shows.length],
+      ["Tours", @tours.length],
+      ["Countries", @shows.map { |show| show.venue.country_id }.uniq.length],
+      ["Hours", @shows.hours]
+    ] %>
 
-  <% if @tours.length > 1 %>
-    <div class="flex mb-8">
-      <div class="bg-base-200 rounded-box w-full mx-4 md:mx-8 lg:w-auto lg:mx-auto">
-        <label class="text-center block mt-3">Jump to:</label>
-        <ul class="menu menu-vertical lg:menu-horizontal lg:justify-center">
-          <% @tours.each do |tour| %>
-            <% tour_shows = @shows.filter { |show| show.tour_id == tour.id }.count %>
-            <li><a href="#<%= tour.name.parameterize %>"><%= tour.name %>
-              <span class="badge badge-neutral"><%= tour_shows %></span></a></li>
-          <% end %>
-        </ul>
-      </div>
-    </div>
-  <% end %>
+    <%= render "listings/random", href: "/#{@year}/random" %>
 
-  <% @tours.each do |tour| %>
-    <% tour_shows = @shows.filter { |show| show.tour_id == tour.id }.sort_by(&:date) %>
+    <%= render "listings/nav",
+               heading: "Tours",
+               items: tours.map { |t| { name: t[:name], sub: t[:range], count: t[:count], href: "##{t[:id]}" } } %>
 
-    <div class="card bg-base-100 shadow-xl mb-5">
-      <div class="card-body pb-4 pt-5 px-3">
-        <h2 class="card-title mb-2 text-black dark:text-white flex px-2" id="<%= tour.name.parameterize %>">
-          <span class="grow"><%= tour.name %></span>
-          <span class="text-end opacity-50"><%= tour_shows.length %>&nbsp;show<%= 's' unless tour_shows.length == 1 %></span>
-        </h2>
+    <nav class="max-lg:hidden">
+      <h2 class="listing-heading">All Years</h2>
+      <%= render "listings/poster_tiles", items: year_tiles, layout: :grid %>
+    </nav>
+  </aside>
 
-        <div class="responsive-grid">
-          <%= render tour_shows %>
+  <div class="listing-main">
+    <% if tours.many? %>
+      <%= render "listings/jump_bar",
+        items: tours.map { |t| { name: t[:name], sub: t[:range], poster: t[:poster], href: "##{t[:id]}" } } %>
+    <% end %>
+
+    <% tours.each do |tour| %>
+      <%= render layout: "listings/section",
+                 locals: { id: tour[:id], title: tour[:name], range: tour[:range], count_label: pluralize(tour[:count], "show") } do %>
+        <div class="listing-grid">
+          <%= render tour[:shows] %>
         </div>
-      </div>
-    </div>
-  <% end %>
+      <% end %>
+    <% end %>
+  </div>
 </div>

@@ -21,4 +21,10 @@ module ApplicationHelper
 
     hours.positive? ? format("%d:%02d:%02d", hours, minutes, secs) : format("%d:%02d", minutes, secs)
   end
+
+  def format_short_date_range(first, last)
+    return first.strftime("%-d %b") if first == last
+
+    "#{first.strftime('%-d %b')} – #{last.strftime('%-d %b')}"
+  end
 end

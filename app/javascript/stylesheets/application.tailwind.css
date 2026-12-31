@@ -6,6 +6,14 @@
 
 @layer base {
     /* Global utilities */
+    .scrollbar-none {
+        scrollbar-width: none;
+    }
+
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+
     .favourite-icon {
         color: #c71585;
         fill: none;
@@ -35,7 +43,18 @@
     }
 
     .featured-item-detail {
-        @apply text-[13px] leading-snug text-gray-600 dark:text-[#A6ADBB];
+        @apply text-[13px] leading-snug text-gray-600 dark:text-gray-400;
+    }
+
+    .poster-zoom {
+        @apply block overflow-hidden;
+        aspect-ratio: auto;
+    }
+
+    .poster-zoom > img {
+        @apply block w-full;
+        aspect-ratio: auto 3 / 4;
+        scale: 1.06;
     }
 
     .featured-show .featured-item-title {
@@ -51,7 +70,7 @@
     }
 
     .featured-show-stats {
-        @apply flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] tabular-nums text-gray-600 dark:text-[#A6ADBB];
+        @apply flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] tabular-nums text-gray-600 dark:text-gray-400;
     }
 
     .featured-show-rating {
@@ -480,6 +499,34 @@
     .show-page footer {
         @apply bg-base-100;
         color: var(--show-muted);
+    }
+
+    /* new style listing pages */
+    .listing {
+        @apply container mx-auto px-4 pt-5 pb-12 lg:px-10 lg:pt-10 lg:pb-16
+            lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10 lg:items-start;
+    }
+
+    .listing-rail {
+        @apply flex flex-col gap-4 mb-5 lg:gap-6 lg:mb-0;
+    }
+
+    .listing-main {
+        @apply min-w-0;
+    }
+
+    .listing-title {
+        @apply text-6xl leading-none font-extrabold tracking-[-0.02em] text-black dark:text-white
+            lg:text-7xl lg:leading-[0.95] lg:tracking-[-0.03em];
+    }
+
+    .listing-heading {
+        @apply mb-2.5 text-xl font-bold leading-tight text-black dark:text-white;
+    }
+
+    .listing-grid {
+        @apply grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-2 gap-y-3.5
+        lg:gap-x-3.5 lg:gap-y-5;
     }
 
     .navbar-fade {

@@ -86,11 +86,10 @@
 >
   <aside aria-label="Show information" class="lg:col-start-1 lg:row-start-1 min-w-0 grid items-start gap-5 md:gap-7 <%= 'grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] md:grid-cols-[260px_minmax(0,1fr)]' if @show.poster_url.present? %> lg:grid-cols-1 lg:gap-4">
     <% if @show.poster_url.present? %>
-      <div class="self-center lg:self-auto overflow-hidden rounded-xl shadow-xl">
+      <div class="self-center lg:self-auto poster-zoom rounded-xl shadow-xl">
         <img
           src="<%= @show.poster_url %>"
           alt="Poster for <%= @show.artist.name %> at <%= CGI.unescapeHTML @show.venue.name %>"
-          class="w-full scale-[1.06] [aspect-ratio:auto_3/4]"
         />
       </div>
     <% end %>

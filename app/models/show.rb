@@ -9,4 +9,8 @@ class Show < ApplicationRecord
   belongs_to :venue, optional: true
 
   def to_param = slug
+
+  def self.hours
+    (unscoped.where(id: select(:id)).sum(:duration) / 3600).round
+  end
 end

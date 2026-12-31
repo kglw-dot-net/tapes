@@ -8,16 +8,16 @@ class ShowsController < ApplicationController
   def year
     @year = params[:year]
 
-    @years = Show.where(is_active: true).select("strftime('%Y', date) AS year").distinct.map(&:year)
-
-    raise ActionController::RoutingError.new("Not Found") unless @years.include?(@year)
-
     all_shows = Show
       .where(is_active: true)
       .where("date >= ? AND date <= ?", "#{@year}-01-01", "#{@year}-12-31")
 
+    raise ActionController::RoutingError.new("Not Found") unless all_shows.exists?
+
+    @all_years = Searcher.years
+
     @shows = all_shows
-      .includes(venue: :country)
+      .includes(:recordings, venue: :country)
       .distinct
 
     @tours = Tour

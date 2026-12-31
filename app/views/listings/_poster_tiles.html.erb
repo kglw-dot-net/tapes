@@ -1,0 +1,25 @@
+<%# Poster tiles, as a grid (desktop rail) or a sideways strip (phone).
+    items: [{ label:, sub:, poster:, href:, current: }, ...]; layout: :grid or :strip %>
+<ul class="<%= layout == :strip ? '-mx-4 px-4 py-1 flex gap-2.5 overflow-x-auto scrollbar-none' : '-mx-1 grid grid-cols-4 gap-x-0.5 gap-y-1.5' %>">
+  <% items.each do |item| %>
+    <li>
+      <a href="<%= item[:href] %>"
+         class="flex flex-col items-center gap-[5px] px-1 pt-1 pb-[7px] rounded-xl transition <%= item[:current] ? 'bg-primary hover:bg-primary' : 'hover:bg-black/5 dark:hover:bg-white/5' %>
+           <%= 'flex-none w-[72px]' if layout == :strip %>">
+        <span class="poster-zoom w-full rounded-lg bg-black/[.06] dark:bg-white/[.08]">
+          <img src="<%= item[:poster].blank? ? asset_path('missing.png') : item[:poster] %>"
+               loading="lazy"
+               class="!aspect-[3/4] object-cover" />
+        </span>
+
+        <span class="text-sm font-bold leading-none tabular-nums <%= item[:current] ? 'text-primary-content' : 'text-black dark:text-white' %>">
+          <%= item[:label] %>
+        </span>
+
+        <span class="text-xs leading-none tabular-nums <%= item[:current] ? 'text-primary-content' : 'text-gray-600 dark:text-gray-400' %>">
+          <%= item[:sub] %>
+        </span>
+      </a>
+    </li>
+  <% end %>
+</ul>

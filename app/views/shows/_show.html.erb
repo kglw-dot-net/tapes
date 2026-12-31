@@ -10,11 +10,12 @@
   data-favourites-target="featuredShow"
   class="featured-item featured-show"
 >
-  <img
-    class="featured-item-image"
-    src="<%= show.poster_url || (asset_path 'missing.png') %>"
-    alt="<%= show.poster_url ? "Poster for #{CGI.unescapeHTML show.venue.name}" : '' %>"
-  />
+  <span class="featured-item-image poster-zoom">
+    <img
+      src="<%= show.poster_url || (asset_path 'missing.png') %>"
+      alt="<%= show.poster_url ? "Poster for #{CGI.unescapeHTML show.venue.name}" : '' %>"
+    />
+  </span>
 
   <span class="flex items-center gap-1.5">
     <span class="featured-item-title flex-1 min-w-0"><%= show.date %></span>

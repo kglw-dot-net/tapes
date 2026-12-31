@@ -1,0 +1,9 @@
+<%# stats: [[label, value], ...] %>
+<dl class="grid grid-cols-4 gap-2 text-center lg:grid-cols-2 lg:gap-x-4 lg:gap-y-2.5 lg:text-left">
+  <% stats.each do |label, value| %>
+    <div>
+      <dt class="text-xs lg:text-sm font-semibold text-gray-600 dark:text-gray-400"><%= label %></dt>
+      <dd class="text-xl lg:text-2xl font-bold tabular-nums text-black dark:text-white"><%= value %></dd>
+    </div>
+  <% end %>
+</dl>

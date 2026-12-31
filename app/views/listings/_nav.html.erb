@@ -1,0 +1,20 @@
+<%# heading, items: [{ name:, sub:, count:, href: }, ...] %>
+<nav class="max-lg:hidden">
+  <h2 class="listing-heading"><%= heading %></h2>
+  <ul class="-mx-3 flex flex-col gap-0.5">
+    <% items.each do |item| %>
+      <li>
+        <a href="<%= item[:href] %>"
+           class="flex items-center gap-2.5 min-h-11 px-3 py-1.5 rounded-[10px] transition hover:bg-black/5
+           dark:hover:bg-white/5">
+          <span class="flex-1 min-w-0">
+            <span class="block text-[15px] font-bold leading-tight text-black dark:text-white"><%= item[:name] %></span>
+            <span class="block text-[13px] text-gray-600 dark:text-gray-400"><%= item[:sub] %></span>
+          </span>
+
+          <span class="text-sm font-semibold tabular-nums text-gray-600 dark:text-gray-400"><%= item[:count] %></span>
+        </a>
+      </li>
+    <% end %>
+  </ul>
+</nav>
