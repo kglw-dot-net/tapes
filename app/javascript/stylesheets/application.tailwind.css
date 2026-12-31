@@ -6,6 +6,11 @@
 
 @layer base {
     /* Global utilities */
+    ::selection {
+        @apply bg-primary text-primary-content;
+    }
+
+
     .scrollbar-none {
         scrollbar-width: none;
     }
