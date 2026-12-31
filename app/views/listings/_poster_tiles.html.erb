@@ -1,8 +1,8 @@
-<%# Poster tiles, as a grid (desktop rail) or a sideways strip (phone).
-    items: [{ label:, sub:, poster:, href:, current: }, ...]; layout: :grid or :strip %>
-<ul class="<%= layout == :strip ? '-mx-4 px-4 py-1 flex gap-2.5 overflow-x-auto scrollbar-none' : '-mx-1 grid grid-cols-4 gap-x-0.5 gap-y-1.5' %>">
+<%# items: [{ label:, sub:, poster:, href:, current: }, ...]; layout: :grid or :strip %>
+<ul class="<%= layout == :strip ? '-mx-4 px-4 py-1 flex gap-2.5 overflow-x-auto scrollbar-none' : '-mx-1 grid grid-cols-4 gap-x-0.5 gap-y-1.5' %>"
+    <%= tag.attributes(data: { controller: ("scroll-to-current scroll-fade" if layout == :strip) }) %>>
   <% items.each do |item| %>
-    <li>
+    <li <%= tag.attributes(data: { scroll_to_current_target: ("current" if layout == :strip && item[:current]) }) %>>
       <a href="<%= item[:href] %>"
          class="flex flex-col items-center gap-[5px] px-1 pt-1 pb-[7px] rounded-xl transition <%= item[:current] ? 'bg-primary hover:bg-primary' : 'hover:bg-black/5 dark:hover:bg-white/5' %>
            <%= 'flex-none w-[72px]' if layout == :strip %>">
