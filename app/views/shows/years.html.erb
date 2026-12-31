@@ -1,26 +1,35 @@
 <% content_for :meta_title, "All Years on Gizz Tapes" %>
 
-<div class="container mx-auto mt-8 px-5">
-    <div class="flex mb-8">
-        <div class="bg-base-200 rounded-box w-full mx-4 md:mx-8 lg:w-auto lg:mx-auto">
-            <ul class="menu menu-horizontal justify-center">
-                <% @years.sort_by {|x| x[:year]}.each do |year| %>
-                    <li><a href="/<%= year[:year] %>"><%= year[:year] %></a></li>
-                <% end %>
-            </ul>
-        </div>
-    </div>
+<%
+  total_shows = @years.pluck(:show_count).sum
+%>
 
-    <h2 class="text-3xl font-bold mb-3 text-center text-black dark:text-white">All Shows by Year</h2>
-    <h3 class="text-2xl font-bold mb-8 text-center">Total Shows: <%= @years.sum { |y| y[:show_count] } %></h3>
-    
-    <div class="responsive-grid bg-base-100 rounded-xl shadow-xl p-5">
+<div class="listing">
+  <aside class="listing-rail">
+    <h1 class="listing-title">Years</h1>
+
+    <%= render "listings/stats", stats: [
+      ["Shows", total_shows],
+      ["Tours", @shows.map { |show| show.tour_id }.uniq.length],
+      ["Countries", @shows.map { |show| show.venue.country_id }.uniq.length],
+      ["Hours", @shows.hours]
+    ] %>
+
+    <%= render "listings/random", href: "/random" %>
+  </aside>
+
+  <div class="listing-main">
+    <%= render layout: "listings/section",
+               locals: { title: 'All Years', range: "#{@years.last[:year]} – #{@years.first[:year]}", count_label: pluralize(total_shows, "show") } do %>
+      <div class="listing-grid">
         <% @years.each do |year| %>
-            <a href="/<%= year[:year] %>" class="featured-item">
-                <img src="<%= year[:poster_url].blank? ? asset_path('missing.png') : year[:poster_url] %>" class="featured-item-image" />
-                <h4 class="featured-item-title"><%= year[:year] %></h4>
-                <small class="featured-item-detail"><%= year[:show_count] %> show<%= 's' unless year[:show_count] == 1 %></small>
-            </a>
+          <a href="/<%= year[:year] %>" class="featured-item">
+            <img src="<%= year[:poster_url].blank? ? asset_path('missing.png') : year[:poster_url] %>" class="featured-item-image" />
+            <h4 class="featured-item-title"><%= year[:year] %></h4>
+            <small class="featured-item-detail"><%= year[:show_count] %> show<%= 's' unless year[:show_count] == 1 %></small>
+          </a>
         <% end %>
-    </div>
+      </div>
+    <% end %>
+  </div>
 </div>

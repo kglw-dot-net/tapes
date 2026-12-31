@@ -2,6 +2,10 @@ class ShowsController < ApplicationController
   # GET /years
   def years
     @years = Searcher.years
+    @shows = Show
+               .where(is_active: true)
+               .includes(venue: :country)
+               .distinct
   end
 
   # GET /:year
