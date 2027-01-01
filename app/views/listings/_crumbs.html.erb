@@ -1,7 +1,7 @@
 <%# items: [[label, href], ...] %>
 <ol class="flex flex-wrap gap-2 text-[15px] font-semibold text-gray-600 dark:text-gray-400">
   <% items.each_with_index do |(label, href), i| %>
-    <% if i.positive? %><li>&gt;</li><% end %>
+    <% if i.positive? %><li>&rsaquo;</li><% end %>
     <li>
       <a href="<%= href %>"
          class="underline underline-offset-[3px] decoration-2 decoration-black/10 dark:decoration-white/[.12]

@@ -27,4 +27,18 @@ module ApplicationHelper
 
     "#{first.strftime('%-d %b')} – #{last.strftime('%-d %b')}"
   end
+
+  # 2022–24, or '22–'24 when short
+  def format_year_range(first, last, short: false)
+    return first.to_s if first == last
+    return "'#{first.to_s[-2..]}–'#{last.to_s[-2..]}" if short
+
+    first / 100 == last / 100 ? "#{first}–#{last.to_s[-2..]}" : "#{first}–#{last}"
+  end
+
+  def region_name(country, region)
+    iso_code = { "Australia" => "AU", "Canada" => "CA", "USA" => "US" }[country.name]
+
+    (ISO3166::Country[iso_code].subdivisions[region]&.name if iso_code && region.present?) || region
+  end
 end

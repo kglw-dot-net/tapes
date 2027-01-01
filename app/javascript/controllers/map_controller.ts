@@ -1,5 +1,3 @@
-// app/javascript/controllers/locations_map_controller.js
-
 import { Controller } from "@hotwired/stimulus";
 import * as L from "leaflet";
 import "leaflet.markercluster";
@@ -54,25 +52,20 @@ export default class extends Controller {
   }
 
   async loadLocations() {
-    try {
-      const url = new URL(this.urlValue, window.location.origin);
+    const url = new URL(this.urlValue, window.location.origin);
 
-      if (this.idValue !== null) url.searchParams.set("id", this.idValue.toString());
-      if (this.countryIdValue !== null) url.searchParams.set("country_id", this.countryIdValue.toString());
+    if (this.idValue !== null) url.searchParams.set("id", this.idValue.toString());
+    if (this.countryIdValue !== null) url.searchParams.set("country_id", this.countryIdValue.toString());
 
-      const response = await fetch(url);
+    const response = await fetch(url);
 
-      if (!response.ok) {
-        throw new Error("Failed to load locations");
-      }
-
-      const locations = await response.json();
-
-      this.renderLocations(locations);
+    if (!response.ok) {
+      throw new Error("Failed to load locations");
     }
-    catch (error) {
-      console.error(error);
-    }
+
+    const locations = await response.json();
+
+    this.renderLocations(locations);
   }
 
   renderLocations(locations) {
@@ -104,7 +97,7 @@ export default class extends Controller {
     if (markers.length > 0) {
       this.map.fitBounds(group.getBounds(), {
         padding: [30, 30],
-        maxZoom: 16
+        maxZoom: 12
       });
     }
     else {

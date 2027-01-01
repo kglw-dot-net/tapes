@@ -42,6 +42,7 @@ Rails.application.routes.draw do
   }
 
   get "venues/:country/:slug" => "venues#venue"
+  get "venues/:country/:slug/random" => "venues#random"
 
   # Tags controller
 

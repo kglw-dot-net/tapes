@@ -525,6 +525,14 @@
             lg:text-7xl lg:leading-[0.95] lg:tracking-[-0.03em];
     }
 
+    .listing-title-sm {
+        @apply text-4xl leading-[1.05] font-extrabold tracking-[-0.02em] text-black dark:text-white lg:text-[40px];
+    }
+
+    .listing-subtitle {
+        @apply mt-2 text-lg font-semibold text-black dark:text-white;
+    }
+
     .listing-heading {
         @apply mb-2.5 text-xl font-bold leading-tight text-black dark:text-white;
     }

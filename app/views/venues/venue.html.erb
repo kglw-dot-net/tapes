@@ -1,8 +1,30 @@
 <% content_for :meta_title, "#{@venue.name} on Gizz Tapes" %>
 
 <%
-  location = CGI.unescapeHTML [@venue.city, @venue.region, @venue.country.name].reject { |s| s.blank? }.join(', ')
-  show_with_poster = @shows.find { |show| show.poster_url.present? }
+  country = @venue.country
+  region = @venue.region&.strip.presence
+  location = CGI.unescapeHTML [@venue.city, region, country.name].reject(&:blank?).join(', ')
+  show_with_poster = @shows.reverse.find { |show| show.poster_url.present? }
+
+  years = @shows.group_by { |show| show.date.year }.sort.reverse.map do |year, shows|
+    {
+      id: year.to_s,
+      name: year.to_s,
+      range: format_short_date_range(shows.first.date, shows.last.date),
+      count: shows.length,
+      poster: shows.first.poster_url,
+      shows: shows
+    }
+  end
+
+  first_year, last_year = @shows.first.date.year, @shows.last.date.year
+  year_range = safe_join([
+    tag.span(format_year_range(first_year, last_year), class: "max-lg:hidden"),
+    tag.span(format_year_range(first_year, last_year, short: true), class: "lg:hidden")
+  ])
+
+  crumbs = [["Venues", "/venues"], [country.name, "/venues/#{country.slug}"]]
+  crumbs << [region, "/venues/#{country.slug}##{region.parameterize}"] if region
 %>
 
 <% if show_with_poster.present? %>
@@ -12,49 +34,75 @@
   <% content_for :twitter_card, "summary" %>
 <% end %>
 
-<div class="container mx-auto mt-8 px-5">
-  <h2 class="text-3xl font-bold mb-3 text-center text-black dark:text-white">
-    <%= CGI.unescapeHTML @venue.name %>&mdash;<%= location %>
-  </h2>
+<div class="listing">
+  <aside class="listing-rail">
+    <%= render "listings/crumbs", items: crumbs %>
 
-  <h3 class="text-2xl font-bold mb-8 text-center">
-    <%= @shows.length %> show<%= 's' unless @shows.length == 1 %>
-  </h3>
-
-  <div class="flex mb-8">
-    <div class="bg-base-200 rounded-box w-full mx-4 md:mx-8 lg:w-auto lg:mx-auto">
-      <ul class="menu menu-vertical lg:menu-horizontal lg:justify-center">
-        <li><a href="https://kglw.net/venues/<%= @venue.slug %>" target="_blank" class="text-black dark:text-white">View
-          venue on KGLW.net</a></li>
-
-        <%
-          is_only_venue_in_country = @venue.country.venues.joins(:shows).where(shows: { is_active: true }).distinct.count == 1
-        %>
-
-        <% if is_only_venue_in_country %>
-          <li><a href="/venues/" class="text-black dark:text-white">Back to venues index</a></li>
-        <% else %>
-          <li><a href="/venues/<%= @venue.country.slug %>" class="text-black dark:text-white">Back to country</a></li>
-        <% end %>
-      </ul>
+    <div>
+      <h1 class="listing-title-sm"><%= CGI.unescapeHTML @venue.name %></h1>
+      <p class="listing-subtitle"><%= location %></p>
     </div>
-  </div>
 
-  <div
-    data-controller="map"
-    data-map-url-value="/api/v1/venues"
-    data-map-id-value="<%= @venue.id %>"
-    class="mt-4 mb-8 aspect-video"
-  >
-    <div data-map-target="canvas" class="h-full">
-    </div>
-  </div>
+    <%= render "listings/stats", stats: [
+      ["Shows", @shows.length],
+      ["Tapes", @tapes],
+      ["Years", year_range],
+      ["Hours", @shows.hours]
+    ] %>
 
-  <div class="card bg-base-100 shadow-xl mb-5">
-    <div class="card-body py-5 px-3">
-      <div class="responsive-grid">
-        <%= render @shows %>
-      </div>
+    <%= render "listings/random", href: "/venues/#{country.slug}/#{@venue.slug}/random" %>
+
+    <div data-controller="map"
+         data-map-url-value="/api/v1/venues"
+         data-map-id-value="<%= @venue.id %>"
+         class="isolate aspect-video rounded-2xl overflow-hidden lg:aspect-auto lg:h-[204px]">
+      <div data-map-target="canvas" class="h-full"></div>
     </div>
+
+    <a href="https://kglw.net/venues/<%= @venue.slug %>"
+       target="_blank"
+       class="btn btn-block btn-link -mt-2">
+      <%# rounded-full bg-transparent shadow-none font-semibold border-black/10 dark:border-white/[.12]
+       text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 hover:border-black/10
+       dark:hover:border-white/[.12] %>
+      View on KGLW.net
+      <svg class="size-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           aria-hidden="true">
+        <path d="M7 17 17 7M9 7h8v8"></path>
+      </svg>
+    </a>
+
+    <%= render "listings/nav",
+               heading: "Years",
+               items: years.map { |y| { name: y[:name], sub: y[:range], count: y[:count], href: "##{y[:id]}" } } %>
+
+    <% if @other_venues.any? %>
+      <%= render "listings/nav",
+                 heading: "Other #{region_name(country, region) || country.name} venues",
+                 items: @other_venues.map { |venue|
+                   {
+                     name: CGI.unescapeHTML(venue.name),
+                     sub: CGI.unescapeHTML(venue.city.to_s),
+                     count: venue.show_count,
+                     href: "/venues/#{country.slug}/#{venue.slug}"
+                   }
+                 } %>
+    <% end %>
+  </aside>
+
+  <div class="listing-main">
+    <% if years.many? %>
+      <%= render "listings/jump_bar",
+                 items: years.map { |y| { name: y[:name], sub: y[:range], poster: y[:poster], href: "##{y[:id]}" } } %>
+    <% end %>
+
+    <% years.each do |year| %>
+      <%= render layout: "listings/section",
+                 locals: { id: year[:id], title: year[:name], range: year[:range], count_label: pluralize(year[:count], "show") } do %>
+        <div class="listing-grid">
+          <%= render year[:shows] %>
+        </div>
+      <% end %>
+    <% end %>
   </div>
 </div>

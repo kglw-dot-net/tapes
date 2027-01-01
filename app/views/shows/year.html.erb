@@ -18,7 +18,9 @@
   year_tiles = @all_years.map do |y|
     {
       label: y[:year],
-      sub: pluralize(y[:show_count], "show"), poster: y[:poster_url], href: "/#{y[:year]}",
+      sub: pluralize(y[:show_count], "show"),
+      poster: y[:poster_url],
+      href: "/#{y[:year]}",
       current: y[:year].to_s == @year
     }
   end
