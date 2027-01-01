@@ -6,12 +6,16 @@
       <%= title %>
     </h2>
 
-    <span class="text-sm lg:text-base font-medium tabular-nums text-gray-600 dark:text-gray-400">
-      <% if local_assigns[:range] %>
-        <span class="max-lg:hidden"><%= range %> &middot; </span>
-      <% end %>
-      <%= count_label %>
-    </span>
+    <% if local_assigns[:range] or local_assigns[:count_label] %>
+      <span class="text-sm lg:text-base font-medium tabular-nums text-gray-600 dark:text-gray-400">
+        <% if local_assigns[:range] %>
+          <span class="max-lg:hidden"><%= range %> &middot; </span>
+        <% end %>
+        <% if local_assigns[:count_label] %>
+          <%= count_label %>
+        <% end %>
+      </span>
+    <% end %>
   </div>
 
   <%= yield %>

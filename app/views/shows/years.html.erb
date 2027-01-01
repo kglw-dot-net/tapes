@@ -19,8 +19,7 @@
   </aside>
 
   <div class="listing-main">
-    <%= render layout: "listings/section",
-               locals: { title: 'All Years', range: "#{@years.last[:year]} – #{@years.first[:year]}", count_label: pluralize(total_shows, "show") } do %>
+    <%= render layout: "listings/section", locals: { title: 'All Years' } do %>
       <div class="listing-grid">
         <% @years.each do |year| %>
           <a href="/<%= year[:year] %>" class="featured-item">

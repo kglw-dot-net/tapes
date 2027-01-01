@@ -6,12 +6,47 @@ class VenuesController < ApplicationController
                       .where(shows: { is_active: true })
                       .distinct
                       .count
+
     @countries = Country
                    .joins(venues: :shows)
                    .where(shows: { is_active: true })
-                   .distinct
+                   .select(
+                     "countries.*,
+     COUNT(DISTINCT shows.id) AS show_count,
+     COUNT(DISTINCT venues.id) AS venue_count,
+
+     (
+       SELECT shows.poster_url
+       FROM shows
+       INNER JOIN venues ON venues.id = shows.venue_id
+       WHERE venues.country_id = countries.id
+         AND shows.is_active = TRUE
+         AND shows.poster_url IS NOT NULL
+       ORDER BY shows.date DESC, shows.id DESC
+       LIMIT 1
+     ) AS poster_url,
+
+     (
+       SELECT shows.slug
+       FROM shows
+       INNER JOIN venues ON venues.id = shows.venue_id
+       WHERE venues.country_id = countries.id
+         AND shows.is_active = TRUE
+       LIMIT 1
+     ) AS single_show_slug,
+
+     (
+       SELECT venues.slug
+       FROM venues
+       INNER JOIN shows ON shows.venue_id = venues.id
+       WHERE venues.country_id = countries.id
+         AND shows.is_active = TRUE
+       GROUP BY venues.id
+       LIMIT 1
+     ) AS single_venue_slug"
+                   )
+                   .group("countries.id")
                    .order(:name)
-                   .all
   end
 
   # GET /venues/:country
