@@ -35,7 +35,9 @@
           %>
 
           <a href="<%= link %>" class="featured-item">
-            <img src="<%= country[:poster_url].blank? ? asset_path('missing.png') : country[:poster_url] %>" class="featured-item-image" />
+            <span class="featured-item-image poster-zoom">
+              <img src="<%= country[:poster_url].blank? ? asset_path('missing.png') : country[:poster_url] %>" />
+            </span>
             <h4 class="featured-item-title"><%= country[:name] %></h4>
             <small class="featured-item-detail">
               <%= pluralize(country[:venue_count], 'venue') %> &bull; <%= pluralize(country[:show_count], 'show') %>

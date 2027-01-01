@@ -23,7 +23,7 @@
     tag.span(format_year_range(first_year, last_year, short: true), class: "lg:hidden")
   ])
 
-  crumbs = [["Venues", "/venues"], [country.name, "/venues/#{country.slug}"]]
+  crumbs = [["Locations", "/venues"], [country.name, "/venues/#{country.slug}"]]
   crumbs << [region, "/venues/#{country.slug}##{region.parameterize}"] if region
 %>
 

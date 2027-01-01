@@ -2,7 +2,10 @@
 <% show_count = venue.shows.where(is_active: true).count %>
 
 <a href="/venues/<%= venue.country.slug %>/<%= venue.slug %>" class="featured-item">
-  <img src="<%= poster_url.blank? ? asset_path('missing.png') : poster_url %>" class="featured-item-image"/>
+  <span class="featured-item-image poster-zoom">
+    <img src="<%= poster_url.blank? ? asset_path('missing.png') : poster_url %>" class="featured-item-image"/>
+  </span>
+
   <h4 class="featured-item-title"><%= CGI.unescapeHTML venue.name %></h4>
-  <small class="featured-item-detail"><%= CGI.unescapeHTML venue.city %> &bull; <%= show_count %> show<%= 's' unless show_count == 1 %></small>
+  <small class="featured-item-detail"><%= CGI.unescapeHTML venue.city %> &bull; <%= pluralize(show_count, 'show') %></small>
 </a>
