@@ -32,15 +32,14 @@ class ShowsController < ApplicationController
       .order("min_show_date ASC")
   end
 
+  # GET /random
   # GET /:year/random
   def random
     @year = params[:year]
 
-    show = Show
-      .where(is_active: true)
-      .where("date >= ? AND date <= ?", "#{@year}-01-01", "#{@year}-12-31")
-      .order("RANDOM()")
-      .first
+    shows = Show.where(is_active: true)
+    shows = shows.where("date >= ? AND date <= ?", "#{@year}-01-01", "#{@year}-12-31") if @year.present?
+    show = shows.order("RANDOM()").first
 
     raise ActionController::RoutingError.new("Not Found") if show.nil?
 

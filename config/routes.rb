@@ -119,6 +119,7 @@ Rails.application.routes.draw do
   month = /#{Date::MONTHNAMES.compact.join("|")}/i
   day = /\d{1,2}/
 
+  get "random" => "shows#random"
   get ":year/random" => "shows#random", constraints: { year: /\d{4}/ }
   get ":year" => "shows#year", constraints: { year: /\d{4}/ }
   get ":month" => "shows#month", constraints: { month: }
