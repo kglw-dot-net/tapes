@@ -526,7 +526,7 @@
     }
 
     .listing-title-sm {
-        @apply text-4xl leading-[1.05] font-extrabold tracking-[-0.02em] text-black dark:text-white lg:text-[40px];
+        @apply text-5xl leading-[1.05] font-extrabold tracking-[-0.02em] text-black dark:text-white;
     }
 
     .listing-subtitle {
@@ -535,6 +535,16 @@
 
     .listing-heading {
         @apply mb-2.5 text-xl font-bold leading-tight text-black dark:text-white;
+    }
+
+    .link-listing-date-picker {
+        @apply flex items-center justify-center bg-black/[.06] dark:bg-white/[.08] text-black dark:text-white
+            transition-colors hover:bg-black/10 dark:hover:bg-white/[.12];
+    }
+
+    .link-listing-date-picker-current {
+        @apply bg-primary text-primary-content hover:bg-primary dark:bg-primary dark:text-primary-content
+        dark:hover:bg-primary;
     }
 
     .listing-grid {

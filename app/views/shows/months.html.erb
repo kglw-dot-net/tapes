@@ -1,0 +1,31 @@
+<% content_for :meta_title, "All Months on Gizz Tapes" %>
+
+<div class="listing">
+  <aside class="listing-rail">
+    <h1 class="listing-title">Months</h1>
+
+    <%= render "listings/stats", stats: [
+      ["Shows", @shows.size],
+      ["Days", @days],
+      ["Years", @years],
+      ["Hours", @shows.hours]
+    ] %>
+
+    <%= render "listings/random", href: "/random" %>
+  </aside>
+
+  <div class="listing-main">
+    <%= render layout: "listings/section", locals: { title: "All Months" } do %>
+      <div class="listing-grid">
+        <% @months.each do |month| %>
+          <% next if month[:show_count].zero? %>
+          <a href="/<%= month[:name].downcase %>" class="featured-item">
+            <img src="<%= month[:poster_url].blank? ? asset_path('missing.png') : month[:poster_url] %>" class="featured-item-image" />
+            <h4 class="featured-item-title"><%= month[:name] %></h4>
+            <small class="featured-item-detail"><%= pluralize(month[:show_count], "show") %></small>
+          </a>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

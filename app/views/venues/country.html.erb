@@ -9,7 +9,7 @@
   <aside class="listing-rail">
     <%= render "listings/crumbs", items: [["Locations", "/venues"]] %>
 
-    <h1 class="listing-title-sm"><%= @country.name %></h1>
+    <h1 class="listing-title<%= '-sm' if @country.name.length > 6 %>"><%= @country.name %></h1>
 
     <%= render "listings/stats", stats: [
       ["Regions", @venues.map(&:region).uniq.length],

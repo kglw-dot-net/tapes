@@ -1,0 +1,15 @@
+<%# month: 1–12, day: current day or nil, class: optional classes for the nav %>
+
+<nav class="<%= local_assigns[:class] %>">
+  <h2 class="listing-heading">Months</h2>
+  <ul class="grid grid-cols-4 gap-1">
+    <% Date::MONTHNAMES.compact.each_with_index do |name, idx| %>
+      <li>
+        <a href="/<%= name.downcase %>"
+           class="link-listing-date-picker h-10 text-sm rounded-lg font-semibold <%= 'link-listing-date-picker-current' if idx + 1 == month %>">
+          <%= Date::ABBR_MONTHNAMES[idx + 1] %>
+        </a>
+      </li>
+    <% end %>
+  </ul>
+</nav>

@@ -34,11 +34,21 @@ class ShowsController < ApplicationController
 
   # GET /random
   # GET /:year/random
+  # GET /:month/random
+  # GET /:month/:date/random
   def random
     @year = params[:year]
 
     shows = Show.where(is_active: true)
     shows = shows.where("date >= ? AND date <= ?", "#{@year}-01-01", "#{@year}-12-31") if @year.present?
+
+    if params[:month].present?
+      set_month
+      shows = shows.where("strftime('%m', date) = ?", "%02d" % @month)
+    end
+
+    shows = shows.where("cast(strftime('%d', date) as int) = ?", params[:date].to_i) if params[:date].present?
+
     show = shows.order("RANDOM()").first
 
     raise ActionController::RoutingError.new("Not Found") if show.nil?
@@ -90,47 +100,56 @@ class ShowsController < ApplicationController
     response.headers.delete("X-Frame-Options")
   end
 
+  # GET /months
+  def months
+    @shows = Show.where(is_active: true)
+
+    # highest rated first, so each month takes the poster of its top show (same ranking as Top Shows)
+    dates = @shows
+      .order(bayesian_rating: :desc, average_rating: :desc, count_ratings: :desc)
+      .pluck(:date, :poster_url)
+
+    @months = Date::MONTHNAMES.compact.each_with_index.map do |name, idx|
+      in_month = dates.select { |date, _| date.month == idx + 1 }
+      {
+        name: name,
+        show_count: in_month.length,
+        poster_url: in_month.find { |_, poster_url| poster_url.present? }&.last
+      }
+    end
+
+    @days = dates.map { |date, _| [ date.month, date.day ] }.uniq.length
+    @years = dates.map { |date, _| date.year }.uniq.length
+  end
+
   # GET /:month
   def month
-    @month_name = params[:month]
+    set_month
 
-    @months = Date::MONTHNAMES.compact
-
-    @month = Date::MONTHNAMES.compact.index { |m| m.casecmp(@month_name) == 0 } + 1
-
-    @days = Show.where(is_active: true)
-      .where("strftime('%m', date) = ?", "%02d" % @month)
-      .select("cast(strftime('%e', date) as int) AS day, COUNT(*) AS show_count")
-      .group("day")
+    @shows = month_shows
+      .includes(:recordings, venue: :country)
+      .order(date: :desc)
       .load
 
-    raise ActionController::RoutingError.new("Not Found") if @days.empty?
+    raise ActionController::RoutingError.new("Not Found") if @shows.empty?
+
+    @days = @shows.map { |show| show.date.day }.uniq.sort
   end
 
   # GET /:month/:date
   def date
-    @month_name = params[:month]
+    set_month
 
-    @months = Date::MONTHNAMES.compact
+    @date = params[:date].to_i
 
-    @month = Date::MONTHNAMES.compact.index { |m| m.casecmp(@month_name) == 0 } + 1
-
-    @days = Show
-      .where(is_active: true)
-      .where("strftime('%m', date) = ?", "%02d" % @month)
-      .select("cast(strftime('%e', date) as int) AS day")
+    @days = month_shows
       .distinct
-      .map(&:day)
-      .sort!
+      .pluck(Arel.sql("cast(strftime('%d', date) as int)"))
+      .sort
 
-    @date = params[:date]
-
-    @shows = Show
-      .includes(venue: :country)
-      .includes(:recordings)
-      .where(is_active: true)
-      .where("strftime('%m', date) = ?", "%02d" % @month)
-      .where("strftime('%d', date) = ?", "%02d" % @date)
+    @shows = month_shows
+      .where("cast(strftime('%d', date) as int) = ?", @date)
+      .includes(:recordings, venue: :country)
       .order(date: :desc)
       .load
 
@@ -182,5 +201,16 @@ class ShowsController < ApplicationController
       .order(date: :desc)
 
     render partial: "today"
+  end
+
+  private
+
+  def set_month
+    @month = Date::MONTHNAMES.compact.index { |m| m.casecmp(params[:month]) == 0 } + 1
+    @month_name = Date::MONTHNAMES[@month]
+  end
+
+  def month_shows
+    Show.where(is_active: true).where("strftime('%m', date) = ?", "%02d" % @month)
   end
 end

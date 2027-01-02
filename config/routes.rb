@@ -115,12 +115,15 @@ Rails.application.routes.draw do
   get "archival" => "shows#archival"
   get "top" => "shows#top"
   get "years" => "shows#years"
+  get "months" => "shows#months"
 
   month = /#{Date::MONTHNAMES.compact.join("|")}/i
   day = /\d{1,2}/
 
   get "random" => "shows#random"
   get ":year/random" => "shows#random", constraints: { year: /\d{4}/ }
+  get ":month/random" => "shows#random", constraints: { month: }
+  get ":month/:date/random" => "shows#random", constraints: { month:, date: day }
   get ":year" => "shows#year", constraints: { year: /\d{4}/ }
   get ":month" => "shows#month", constraints: { month: }
   get ":month/:date" => "shows#date", constraints: { month:, date: day }

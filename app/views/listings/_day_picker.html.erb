@@ -1,0 +1,23 @@
+<%# month: 1–12, day: current day or nil, days: days of the month that have shows, class: optional classes for the nav %>
+<% month_name = Date::MONTHNAMES[month] %>
+
+<nav class="<%= local_assigns[:class] %>">
+  <h2 class="listing-heading">Days in <%= month_name %></h2>
+
+  <ul class="grid grid-cols-7 gap-1">
+    <% (1..Date.new(2024, month, -1).day).each do |d| %>
+      <li>
+        <% if days.include?(d) %>
+          <a href="/<%= month_name.downcase %>/<%= d %>"
+             class="link-listing-date-picker h-8 rounded-lg text-sm font-bold tabular-nums <%= 'link-listing-date-picker-current' if d == day %>">
+            <%= d %>
+          </a>
+        <% else %>
+          <span class="flex items-center justify-center h-8 text-sm tabular-nums text-gray-600 dark:text-gray-400 opacity-50">
+            <%= d %>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</nav>
