@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_114349) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_153259) do
   create_table "albums", force: :cascade do |t|
     t.string "title"
     t.string "cover_art_url"
@@ -191,6 +191,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_114349) do
     t.integer "songfishID"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "is_real", default: true, null: false
   end
 
   create_table "transitions", force: :cascade do |t|

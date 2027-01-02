@@ -156,23 +156,6 @@ class ShowsController < ApplicationController
     raise ActionController::RoutingError.new("Not Found") if @shows.empty?
   end
 
-  # GET /:slug/partials/featured
-  def featured
-    @show = Show.find_by(slug: params[:slug], is_active: true)
-
-    raise ActionController::RoutingError.new("Not Found") if @show.nil?
-
-    respond_to do |format|
-      format.turbo_stream {
-         render turbo_stream: turbo_stream.append(
-          "favourites-grid",
-          partial: "show",
-          locals: { show: @show }
-        )
-      }
-    end
-  end
-
   # GET /archival
   def archival
     @shows = Searcher.archival_uploads

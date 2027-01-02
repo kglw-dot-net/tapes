@@ -38,7 +38,7 @@
 
     <%= render "listings/stats", stats: [
       ["Shows", @shows.length],
-      ["Tours", @tours.length],
+      ["Tours", @tours.count(&:is_real)],
       ["Countries", @shows.map { |show| show.venue.country_id }.uniq.length],
       ["Hours", @shows.hours]
     ] %>

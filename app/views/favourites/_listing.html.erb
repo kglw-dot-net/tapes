@@ -1,0 +1,66 @@
+<%
+  years = @shows.group_by { |show| show.date.year }.sort.reverse.map do |year, shows|
+    {
+      id: year.to_s,
+      name: year.to_s,
+      range: format_short_date_range(shows.first.date, shows.last.date),
+      count: shows.length,
+      poster: shows.first.poster_url,
+      shows: shows
+    }
+  end
+
+  if @shows.any?
+    first_year, last_year = @shows.first.date.year, @shows.last.date.year
+    year_range = safe_join([
+      tag.span(format_year_range(first_year, last_year), class: "max-lg:hidden"),
+      tag.span(format_year_range(first_year, last_year, short: true), class: "lg:hidden")
+    ])
+  end
+%>
+
+<aside class="listing-rail">
+  <h1 class="listing-title-sm">Favourites</h1>
+
+  <% if @shows.any? %>
+    <%= render "listings/stats", stats: [
+      ["Shows", @shows.length],
+      ["Tours", @tours],
+      ["Years", year_range],
+      ["Hours", @shows.hours]
+    ] %>
+
+    <%= render "listings/random", href: "/#{@shows.to_a.sample.slug}" if @shows.many? %>
+
+    <% if years.many? %>
+      <%= render "listings/nav",
+                 heading: "Years",
+                 items: years.map { |y| { name: y[:name], sub: y[:range], count: y[:count], href: "##{y[:id]}" } } %>
+    <% end %>
+  <% end %>
+</aside>
+
+<div class="listing-main">
+  <% if years.many? %>
+    <%= render "listings/jump_bar",
+               items: years.map { |y| { name: y[:name], sub: y[:range], poster: y[:poster], href: "##{y[:id]}" } } %>
+  <% end %>
+
+  <% years.each do |year| %>
+    <%= render layout: "listings/section",
+               locals: { id: year[:id], title: year[:name], range: year[:range], count_label: pluralize(year[:count], "show") } do %>
+      <div class="listing-grid">
+        <%= render year[:shows] %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if @shows.empty? %>
+    <%= render layout: "listings/section", locals: { title: "No favourites yet" } do %>
+      <p class="px-1.5 text-gray-700 dark:text-gray-300">
+        Use <strong class="text-black dark:text-white">Add to favourites</strong> on a show, or the heart in the player,
+        and it'll appear here. Favourites are saved in this browser.
+      </p>
+    <% end %>
+  <% end %>
+</div>

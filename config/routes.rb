@@ -75,6 +75,7 @@ Rails.application.routes.draw do
   # Favourites controller
 
   get "favourites" => "favourites#index"
+  post "favourites" => "favourites#shows"
 
   # Search controller
 
@@ -134,6 +135,5 @@ Rails.application.routes.draw do
   get ":month/:date" => "shows#date", constraints: { month:, date: day }
   get "today/:month/:date" => "shows#today", constraints: { month:, date: day }
   get ":slug" => "shows#show", as: :show
-  get ":slug/partials/featured" => "shows#featured"
   get ":slug/embed" => "shows#embed"
 end

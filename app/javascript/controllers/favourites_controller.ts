@@ -4,16 +4,18 @@ import * as Turbo from "@hotwired/turbo"
 import PlayerController from "./player_controller";
 
 export default class extends Controller {
-    static targets = ['grid', 'showFavouriteButton', 'featuredShow'];
+    static targets = ['listing', 'status', 'showFavouriteButton', 'featuredShow'];
 
-    declare readonly gridTarget: HTMLElement;
-    declare readonly hasGridTarget: boolean;
+    declare readonly hasListingTarget: boolean;
+
+    declare readonly statusTarget: HTMLElement;
+    declare readonly hasStatusTarget: boolean;
 
     declare readonly showFavouriteButtonTarget: HTMLElement;
     declare readonly hasShowFavouriteButtonTarget: boolean;
 
     connect() {
-        if (this.hasGridTarget)
+        if (this.hasListingTarget)
             this.renderFavourites();
         
         if (this.hasShowFavouriteButtonTarget)
@@ -95,43 +97,28 @@ export default class extends Controller {
     }
 
     async renderFavourites() {
-        this.gridTarget.setAttribute('busy', '');
-        this.gridTarget.innerHTML = '';
-
-        const favouritesSlugs = await this.getFavouritesSlugs();
-        
-        if (favouritesSlugs.length === 0) {
-            this.gridTarget.innerHTML = `<p class="mb-5">No favourites yet!</p>`;
-            this.gridTarget.classList.remove('responsive-grid');
-            this.gridTarget.removeAttribute('busy');
-
-            return;
-        }
+        const slugs = await this.getFavouritesSlugs();
+        const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
         try {
-            const fetchPromises = favouritesSlugs.map(async (slug) => {
-                const response = await fetch(`/${slug}/partials/featured`, {
-                    method: "GET",
-                    headers: {
-                        Accept: "text/vnd.turbo-stream.html"
-                    }
-                });
-
-                if (!response.ok) throw new Error('Fetch failed');
-
-                const text = await response.text();
-
-                await Turbo.renderStreamMessage(text);
+            const response = await fetch('/favourites', {
+                method: 'POST',
+                headers: {
+                    Accept: 'text/vnd.turbo-stream.html',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify({ slugs })
             });
 
-            await Promise.all(fetchPromises);
-        } 
-        catch (error) {
-            this.gridTarget.innerHTML = `<p class="mb-5">Failed to load favourites.</p>`;
-            this.gridTarget.classList.remove('responsive-grid');
-        }
+            if (!response.ok) throw new Error('Fetch failed');
 
-        this.gridTarget.removeAttribute('busy');
+            Turbo.renderStreamMessage(await response.text());
+        }
+        catch (error) {
+            if (this.hasStatusTarget)
+                this.statusTarget.textContent = 'Failed to load favourites.';
+        }
     }
 
     async getFavouritesSlugs() {
