@@ -667,6 +667,10 @@ export default class PlayerController extends Controller<HTMLElement> {
       delete document.documentElement.dataset.playerState;
     else
       document.documentElement.dataset.playerState = state;
+
+    if (navigator.mediaSession)
+      navigator.mediaSession.playbackState =
+        state === null ? 'none' : state === 'paused' ? 'paused' : 'playing';
   }
 
   playTrack(index: number, isSubsequentPlay = false) {
