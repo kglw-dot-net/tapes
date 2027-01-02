@@ -46,6 +46,9 @@ Rails.application.routes.draw do
 
   # Tags controller
 
+  get "tags" => "tags#index"
+  get "tags/random" => "tags#random"
+  get "tags/:slug/random" => "tags#random"
   get "tags/:slug" => "tags#tag", constraints: lambda { |request|
     slug = request.params[:slug]
     Rails.cache.fetch("show_tag_slug_exists_#{slug}", expires_in: 2.hours) do

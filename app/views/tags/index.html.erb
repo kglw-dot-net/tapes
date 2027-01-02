@@ -1,0 +1,35 @@
+<%
+  content_for :meta_title, "Tags on Gizz Tapes"
+%>
+
+<div class="listing">
+  <aside class="listing-rail">
+    <h1 class="listing-title">Tags</h1>
+
+    <%= render "listings/stats", stats: [
+      ["Tags", @tags.length],
+      ["Shows", @show_count]
+    ] %>
+
+    <%= render "listings/random", href: "/tags/random" %>
+  </aside>
+
+  <div class="listing-main">
+    <%= render layout: "listings/section", locals: { title: "All Tags" } do %>
+      <div class="listing-grid">
+        <% @tags.each do |show_tag| %>
+          <a href="/tags/<%= show_tag.slug %>" class="featured-item">
+            <span class="featured-item-image poster-zoom">
+              <img src="<%= show_tag.poster_url.blank? ? asset_path('missing.png') : show_tag.poster_url %>" />
+            </span>
+            <h4 class="featured-item-title"><%= show_tag.name %></h4>
+            <small class="featured-item-detail">
+              <%= pluralize(show_tag.show_count, 'show') %> &bull;
+              <%= format_year_range(show_tag.first_year, show_tag.last_year) %>
+            </small>
+          </a>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

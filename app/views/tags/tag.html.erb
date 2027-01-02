@@ -1,22 +1,33 @@
 <%
 	title = ((@show_tag.name.downcase.include? 'show') ? @show_tag.name + 's' : @show_tag.name + ' Shows')
 	content_for :meta_title, "#{title} on Gizz Tapes"
+
+	last_year, first_year = @shows.first.date.year, @shows.last.date.year
+	year_range = safe_join([
+													 tag.span(format_year_range(first_year, last_year), class: "max-lg:hidden"),
+													 tag.span(format_year_range(first_year, last_year, short: true), class: "lg:hidden")
+												 ])
 %>
 
-<div class="container mx-auto mt-8 px-5">
-	<h2 class="text-3xl font-bold mb-3 text-center text-black dark:text-white">
-		<%= title %>
-	</h2>
-	
-	<h3 class="text-2xl font-bold mb-8 text-center">
-		<%= @shows.length %> show<%= 's' unless @shows.length == 1 %>
-	</h3>
-	
-	<div class="card bg-base-100 shadow-xl mb-5">
-		<div class="card-body py-5 px-3">
-			<div class="responsive-grid">
+<div class="listing">
+	<aside class="listing-rail">
+		<%= render "listings/crumbs", items: [["Tags", "/tags"]] %>
+
+		<h1 class="listing-title<%= '-sm' if @show_tag.name.length > 6 %>"><%= @show_tag.name %></h1>
+
+		<%= render "listings/stats", stats: [
+			["Shows", @shows.length],
+			["Years", year_range]
+		] %>
+
+		<%= render "listings/random", href: "/tags/#{@show_tag.slug}/random" if @shows.many? %>
+	</aside>
+
+	<div class="listing-main">
+		<%= render layout: "listings/section" do %>
+			<div class="listing-grid">
 				<%= render @shows %>
 			</div>
-		</div>
+		<% end %>
 	</div>
 </div>
