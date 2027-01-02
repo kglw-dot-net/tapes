@@ -81,6 +81,8 @@ Rails.application.routes.draw do
   get "search" => "search#index"
 
   # Artists controller
+  get "artists/random" => "artists#random"
+  get "artists/:id/random" => "artists#random"
   resources "artists", only: [ :index, :show ]
 
   # API

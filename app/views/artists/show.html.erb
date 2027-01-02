@@ -1,19 +1,65 @@
 <% content_for :meta_title, "#{@artist} on Gizz Tapes" %>
 
-<div class="container mx-auto mt-8 px-5">
-  <h2 class="text-3xl font-bold mb-3 text-center text-black dark:text-white">
-    <%= @artist %>
-  </h2>
+<%
+  show_with_poster = @shows.reverse.find { |show| show.poster_url.present? }
 
-  <h3 class="text-2xl font-bold mb-8 text-center">
-    <%= @shows.length %> show<%= 's' unless @shows.length == 1 %>
-  </h3>
+  years = @shows.group_by { |show| show.date.year }.sort.reverse.map do |year, shows|
+    {
+      id: year.to_s,
+      name: year.to_s,
+      range: format_short_date_range(shows.first.date, shows.last.date),
+      count: shows.length,
+      poster: shows.first.poster_url,
+      shows: shows
+    }
+  end
 
-  <div class="card bg-base-100 shadow-xl mb-5">
-    <div class="card-body py-5 px-3">
-      <div class="responsive-grid">
-        <%= render @shows %>
-      </div>
-    </div>
+  first_year, last_year = @shows.first.date.year, @shows.last.date.year
+  year_range = safe_join([
+    tag.span(format_year_range(first_year, last_year), class: "max-lg:hidden"),
+    tag.span(format_year_range(first_year, last_year, short: true), class: "lg:hidden")
+  ])
+%>
+
+<% if show_with_poster.present? %>
+  <% content_for :meta_image, show_with_poster.poster_url %>
+  <% content_for :meta_image_alt, "Poster for #{@artist} at #{show_with_poster.venue.name} on #{show_with_poster.date.strftime("%Y-%m-%d")}" %>
+  <% content_for :twitter_card, "summary" %>
+<% end %>
+
+<div class="listing">
+  <aside class="listing-rail">
+    <%= render "listings/crumbs", items: [["Artists", "/artists"]] %>
+
+    <h1 class="listing-title<%= '-sm' if @artist.name.length > 6 %>"><%= @artist %></h1>
+
+    <%= render "listings/stats", stats: [
+      ["Shows", @shows.length],
+      ["Years", year_range]
+    ] %>
+
+    <%= render "listings/random", href: "/artists/#{@artist.slug}/random" if @shows.many? %>
+
+    <% if years.many? %>
+      <%= render "listings/nav",
+                 heading: "Years",
+                 items: years.map { |y| { name: y[:name], sub: y[:range], count: y[:count], href: "##{y[:id]}" } } %>
+    <% end %>
+  </aside>
+
+  <div class="listing-main">
+    <% if years.many? %>
+      <%= render "listings/jump_bar",
+                 items: years.map { |y| { name: y[:name], sub: y[:range], poster: y[:poster], href: "##{y[:id]}" } } %>
+    <% end %>
+
+    <% years.each do |year| %>
+      <%= render layout: "listings/section",
+                 locals: { id: year[:id], title: year[:name], range: year[:range], count_label: pluralize(year[:count], "show") } do %>
+        <div class="listing-grid">
+          <%= render year[:shows] %>
+        </div>
+      <% end %>
+    <% end %>
   </div>
 </div>

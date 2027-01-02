@@ -1,16 +1,33 @@
 <% content_for :meta_title, "Side Projects on Gizz Tapes" %>
 
-<div class="container mx-auto mt-8 px-5">
-  <h2 class="text-3xl font-bold mb-3 text-center text-black dark:text-white">Side Project Shows by Artist</h2>
-  <h3 class="text-2xl font-bold mb-8 text-center">Total Shows: <%= @artists.sum { |a| a[:show_count] } %></h3>
+<div class="listing">
+  <aside class="listing-rail">
+    <h1 class="listing-title">Artists</h1>
 
-  <div class="responsive-grid bg-base-100 rounded-xl shadow-xl p-5">
-    <% @artists.each do |a| %>
-      <a href="<%= url_for a %>" class="featured-item">
-        <img src="<%= a[:poster_url].blank? ? asset_path('missing.png') : a[:poster_url] %>" class="featured-item-image" />
-        <h4 class="featured-item-title"><%= a %></h4>
-        <small class="featured-item-detail"><%= a[:show_count] %> show<%= 's' unless a[:show_count] == 1 %></small>
-      </a>
+    <%= render "listings/stats", stats: [
+      ["Artists", @artists.length],
+      ["Shows", @show_count]
+    ] %>
+
+    <%= render "listings/random", href: "/artists/random" %>
+  </aside>
+
+  <div class="listing-main">
+    <%= render layout: "listings/section", locals: { title: "Side Projects" } do %>
+      <div class="listing-grid">
+        <% @artists.each do |artist| %>
+          <a href="<%= url_for artist %>" class="featured-item">
+            <span class="featured-item-image poster-zoom">
+              <img src="<%= artist.poster_url.blank? ? asset_path('missing.png') : artist.poster_url %>" />
+            </span>
+            <h4 class="featured-item-title"><%= artist %></h4>
+            <small class="featured-item-detail">
+              <%= pluralize(artist.show_count, 'show') %> &bull;
+              <%= format_year_range(artist.first_year, artist.last_year) %>
+            </small>
+          </a>
+        <% end %>
+      </div>
     <% end %>
   </div>
 </div>
